@@ -1186,9 +1186,50 @@ tbody tr:hover{background:var(--soft)}
   .cb-all>.cb-climb{grid-column:2 / 4;margin-top:-6px;font-size:12px;font-weight:500;color:var(--mut)}
   .cb-head>.cb-climb{display:none}
 }
-/* ?reports: smoothing requests sent from the Street GPS */
-.reports-filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:16px 0}
-.reports-acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:13px}
-.reports-acts code{font-size:13px}
-.reports-row .admin-meta .input{width:auto;min-width:130px}
-.reports-row.s-done,.reports-row.s-declined{opacity:.6}
+/* /reports: smoothing requests sent from the Street GPS. A list on the left, the map on the rest of the screen */
+.rp{display:flex;height:100vh;height:100dvh;background:var(--bg)}
+.rp-side{display:flex;flex-direction:column;flex:none;width:clamp(380px,30vw,520px);min-height:0;background:var(--surface);border-right:1px solid var(--line);box-shadow:var(--shadow);z-index:2}
+.rp-map{flex:1;min-width:0;height:100%;background:var(--soft-2)}
+.rp-head{padding:20px 20px 14px;border-bottom:1px solid var(--line)}
+.rp-title{display:flex;align-items:center;gap:10px}
+.rp-title h1{margin:0;font-size:20px;letter-spacing:-.01em}
+.rp-total{padding:2px 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-weight:600;font-size:12px}
+.rp-lead{margin:6px 0 12px;color:var(--mut);font-size:13px}
+.rp-nav{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px}
+.rp-nav a,.rp-nav button{padding:0;border:0;background:none;color:var(--accent);font-weight:500;text-decoration:none}
+.rp-nav a:hover,.rp-nav button:hover{text-decoration:underline}
+.rp-tools{padding:14px 20px 12px;border-bottom:1px solid var(--line)}
+.rp-tools .input{width:100%}
+.rp-filters{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.rp-filter{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:999px;border:1px solid var(--line-2);background:var(--surface);font-size:12.5px;font-weight:500;color:var(--mut)}
+.rp-filter:hover{background:var(--soft)}
+.rp-filter.on{background:var(--dark);border-color:var(--dark);color:#fff}
+.rp-filter i,.rp-dot{flex:none;width:9px;height:9px;border-radius:50%}
+.rp-filter b{font-weight:600;opacity:.7}
+.rp-list{flex:1;min-height:0;overflow-y:auto;padding:12px 12px 24px}
+.rp-empty{margin:28px 0;text-align:center;color:var(--faint)}
+.rp-card{margin-bottom:8px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);cursor:pointer;transition:border-color .12s,box-shadow .12s}
+.rp-card:hover{border-color:var(--line-2)}
+.rp-card.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);cursor:default}
+.rp-card-top{display:flex;align-items:center;gap:10px}
+.rp-card-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.rp-card-text strong{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:600}
+.rp-card-text span{color:var(--faint);font-size:12px}
+.rp-chip{flex:none;padding:2px 9px;border:1px solid;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.rp-note{margin:8px 0 0 19px;color:var(--mut);font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.rp-more{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.rp-status{display:flex;flex-wrap:wrap;gap:6px}
+.rp-status button{height:30px;padding:0 11px;border-radius:8px;border:1px solid var(--line-2);background:var(--surface);font-size:12.5px;font-weight:500}
+.rp-status button:hover{background:var(--soft)}
+.rp-status button.on{color:#fff;cursor:default}
+.rp-acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:12px;font-size:12.5px}
+.rp-acts code{font-size:12.5px;color:var(--tx)}
+.rp-acts a,.rp-acts button{padding:0;border:0;background:none;color:var(--accent);font-weight:500;text-decoration:none}
+.rp-acts a:hover,.rp-acts button:hover{text-decoration:underline}
+.rp-acts .rp-del{color:var(--issue)}
+.rp-grow{flex:1}
+@media (max-width:820px){
+  .rp{flex-direction:column-reverse}
+  .rp-side{width:100%;flex:1;border-right:0;border-top:1px solid var(--line)}
+  .rp-map{flex:none;height:42vh}
+}

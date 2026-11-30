@@ -88,3 +88,7 @@ export function syncPath(area: Area | undefined, areas: Area[], push: boolean) {
   if (push) history.pushState(null, "", url);
   else history.replaceState(null, "", url);
 }
+
+// /smoother-roads/reports: the admin's page of smoothing requests sent from the Street GPS (its own page, see main.tsx)
+export const isReportsPath = () =>
+  location.pathname.startsWith(BASE) && location.pathname.slice(BASE.length).replace(/\/+$/, "").toLowerCase() === "reports";
