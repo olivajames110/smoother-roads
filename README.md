@@ -34,7 +34,7 @@ Add an entry to `areas` in `public/areas.json` and commit:
 ```json
 {
   "id": "farmingdale-ny",
-  "name": "Farmingdale/Massapequa, NY",
+  "name": "Massapequa, NY",
   "region": "New York, United States",
   "country": "United States",
   "icao": "KFRG",

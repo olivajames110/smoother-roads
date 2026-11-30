@@ -1,7 +1,7 @@
 import type { Area } from "./types";
 
 // Each area has a short URL: /smoother-roads/courchevel opens Courchevel, France.
-// The slug is the name before the first comma ("Farmingdale/Massapequa, NY" -> farmingdale-massapequa).
+// The slug is the name before the first comma ("Massapequa, NY" -> massapequa).
 // When two areas would share one, both use their id instead. The full id also works in the URL.
 
 const BASE = import.meta.env.BASE_URL; // "/smoother-roads/" in the build, "/" in local dev
@@ -16,7 +16,7 @@ const clean = (s: string) =>
     .replace(/^-+|-+$/g, "");
 
 // Older short URLs of areas that were renamed keep working: old slug -> area id
-const RENAMED: Record<string, string> = { frederiksberg: "frederiksberg-denmark" };
+const RENAMED: Record<string, string> = { frederiksberg: "frederiksberg-denmark", "farmingdale-massapequa": "farmingdale-ny" };
 
 let cache: { areas: Area[]; byId: Map<string, string> } | null = null;
 
