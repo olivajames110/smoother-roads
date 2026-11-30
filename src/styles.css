@@ -1186,3 +1186,9 @@ tbody tr:hover{background:var(--soft)}
   .cb-all>.cb-climb{grid-column:2 / 4;margin-top:-6px;font-size:12px;font-weight:500;color:var(--mut)}
   .cb-head>.cb-climb{display:none}
 }
+/* ?reports: smoothing requests sent from the Street GPS */
+.reports-filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:16px 0}
+.reports-acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:13px}
+.reports-acts code{font-size:13px}
+.reports-row .admin-meta .input{width:auto;min-width:130px}
+.reports-row.s-done,.reports-row.s-declined{opacity:.6}

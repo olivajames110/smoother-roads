@@ -5,12 +5,13 @@ import "leaflet.markercluster/dist/MarkerCluster.css";
 import "./styles.css";
 import { App } from "./App";
 import { Admin } from "./components/Admin";
+import { Reports } from "./components/Reports";
 
 // The vote page (components/NextVote.tsx, ?vote) is switched off for now
 const page = new URLSearchParams(location.search);
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    {page.has("admin") ? <Admin /> : <App />}
+    {page.has("reports") ? <Reports /> : page.has("admin") ? <Admin /> : <App />}
   </StrictMode>,
 );

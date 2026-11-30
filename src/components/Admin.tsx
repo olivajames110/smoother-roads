@@ -137,6 +137,9 @@ export function Admin() {
         <a className="link" href={import.meta.env.BASE_URL}>
           View site
         </a>
+        <a className="link" href={import.meta.env.BASE_URL + "?reports"}>
+          Smoothing requests
+        </a>
         <button className="btn sm" onClick={() => run(signOut())}>
           Sign out
         </button>

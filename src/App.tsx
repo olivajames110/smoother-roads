@@ -129,6 +129,7 @@ export function App() {
                   <span className="grow">Signed in as the dev</span>
                   <button onClick={() => patch({ visitsOpen: true })}>Visitors</button>
                   <a href={import.meta.env.BASE_URL + "?admin"}>Admin page</a>
+                  <a href={import.meta.env.BASE_URL + "?reports"}>Smoothing requests</a>
                   <button onClick={() => adminAction(signOut, "Signed out")}>Sign out</button>
                 </div>
               )}
