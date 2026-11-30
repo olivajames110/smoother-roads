@@ -42,3 +42,28 @@ export async function deleteReport(id: string) {
   const { error } = await sb.from("smoothing_reports").delete().eq("id", id);
   if (error) throw error;
 }
+
+// When the requests page was last opened on this browser (the sidebar badge counts what came in since)
+const SEEN_KEY = "sr-reports-seen";
+
+export function reportsSeenAt() {
+  try {
+    return localStorage.getItem(SEEN_KEY) || "1970-01-01T00:00:00Z";
+  } catch {
+    return "1970-01-01T00:00:00Z";
+  }
+}
+
+export function markReportsSeen() {
+  try {
+    localStorage.setItem(SEEN_KEY, new Date().toISOString());
+  } catch {
+    /* private mode: the badge just keeps counting */
+  }
+}
+
+export async function countReportsSince(since: string) {
+  const { count, error } = await sb.from("smoothing_reports").select("id", { count: "exact", head: true }).gt("created_at", since);
+  if (error) throw error;
+  return count ?? 0;
+}

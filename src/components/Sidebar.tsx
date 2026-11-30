@@ -7,6 +7,7 @@ import { VOTES_LEFT_EVENT, votesLeftToday } from "../lib/workVotes";
 import { AreaList } from "./AreaList";
 import { DownloadMenu } from "./DownloadMenu";
 import { HelpMenu } from "./HelpMenu";
+import { ReportsButton } from "./ReportsButton";
 import { HoverTip } from "./HoverTip";
 import { Icon } from "./Icon";
 import { SearchInput } from "./SearchInput";
@@ -93,6 +94,7 @@ export function Sidebar() {
             </div>
             <div className="sb-actions">
               <DownloadMenu />
+              <ReportsButton />
               <HelpMenu />
               <HoverTip
                 className="ibtn-tip sb-toggle"

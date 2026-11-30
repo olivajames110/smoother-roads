@@ -5,6 +5,7 @@ import { ago } from "../lib/format";
 import {
   deleteReport,
   fetchReports,
+  markReportsSeen,
   REPORT_STATUSES,
   setReportStatus,
   type ReportStatus,
@@ -151,7 +152,10 @@ export function Reports() {
   const refresh = async () => {
     const ok = await amAdmin();
     setAdmin(ok);
-    if (ok) setRows(await fetchReports());
+    if (ok) {
+      setRows(await fetchReports());
+      markReportsSeen(); // the sidebar badge on the home page starts again from now
+    }
     setReady(true);
     return ok;
   };
