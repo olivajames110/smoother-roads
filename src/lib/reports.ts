@@ -11,6 +11,8 @@ export interface SmoothingReport {
   version: string;
   status: ReportStatus;
   created_at: string;
+  /** road = smooth this road; area = cover about one square mile around the spot */
+  kind: "road" | "area";
 }
 
 export type ReportStatus = "submitted" | "planned" | "in_progress" | "done" | "declined";
@@ -26,7 +28,7 @@ export const REPORT_STATUSES: { id: ReportStatus; label: string }[] = [
 export async function fetchReports() {
   const { data, error } = await sb
     .from("smoothing_reports")
-    .select("id, lat, lon, note, street, place, version, status, created_at")
+    .select("id, lat, lon, note, street, place, version, status, created_at, kind")
     .order("created_at", { ascending: false })
     .limit(1000);
   if (error) throw error;

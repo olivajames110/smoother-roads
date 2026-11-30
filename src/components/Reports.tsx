@@ -238,6 +238,7 @@ export function Reports() {
                   <div className="rp-card-text">
                     <strong>{title(r)}</strong>
                     <span>
+                      {r.kind === "area" ? "1 sq mile area · " : "This road · "}
                       {ago(new Date(r.created_at).getTime())}
                       {r.version ? ` · GPS ${r.version}` : ""}
                     </span>
