@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-29",
+  "updated": "2026-12-01",
   "modVersion": "0.6.6",
   "areas": [
     {
@@ -921,6 +921,38 @@
       "added": "2026-11-27",
       "package": "smoother-roads-odawara-japan",
       "version": "0.6.5"
+    },
+    {
+      "id": "amalfi-coast-italy",
+      "name": "Amalfi Coast, Italy",
+      "region": "Campania, Italy",
+      "country": "Italy",
+      "cat": "coastal",
+      "icao": "",
+      "noPhotogrammetry": false,
+      "status": "requested",
+      "votes": 0,
+      "by": "Jim",
+      "lat": 40.64,
+      "lon": 14.585,
+      "radiusKm": 11,
+      "added": "2026-12-01"
+    },
+    {
+      "id": "positano-italy",
+      "name": "Positano, Italy",
+      "region": "Campania, Italy",
+      "country": "Italy",
+      "cat": "town",
+      "icao": "",
+      "noPhotogrammetry": false,
+      "status": "requested",
+      "votes": 0,
+      "by": "Jim",
+      "lat": 40.6281,
+      "lon": 14.485,
+      "radiusKm": 1.5,
+      "added": "2026-12-01"
     }
   ]
 }

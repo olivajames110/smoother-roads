@@ -143,7 +143,7 @@ function AreaItem({ area: a }: { area: Area }) {
 
 // How the list is grouped or sorted: the title is the button, the choices drop down beneath it
 const VIEWS: { key: GroupBy; label: string; icon: string; section: "Group" | "Sort" }[] = [
-  { key: "country", label: "Countries", section: "Group",
+  { key: "country", label: "Requests By Country", section: "Group",
     icon: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>' },
   { key: "az", label: "A–Z", section: "Group", icon: '<path d="M4 18 8 6l4 12M5.5 14h5M14 6h6l-6 12h6"/>' },
   { key: "status", label: "Status", section: "Group", icon: '<circle cx="7" cy="7" r="3"/><circle cx="17" cy="7" r="3"/><circle cx="7" cy="17" r="3"/><circle cx="17" cy="17" r="3"/>' },
