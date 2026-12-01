@@ -924,10 +924,10 @@
     },
     {
       "id": "amalfi-coast-italy",
-      "name": "Amalfi Coast, Italy",
+      "name": "Amalfi Coast Highway (SS163), Italy",
       "region": "Campania, Italy",
       "country": "Italy",
-      "cat": "coastal",
+      "cat": "hill",
       "icao": "",
       "noPhotogrammetry": false,
       "status": "requested",
