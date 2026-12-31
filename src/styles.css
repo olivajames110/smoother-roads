@@ -1533,3 +1533,5 @@ tbody tr:hover{background:var(--soft)}
 /* "what you get" cards: title and description first, the picture under them (wherever the card is stacked) */
 @media (min-width:1100px){ .sv-wrap.split .sv-get-pics{order:2} }
 @media (max-width:760px){ .sv-get-pics{order:2} }
+/* one picture (a screenshot): shown whole, not cropped to the card shape */
+.sv-get-pics:not(.many):not(.sv-get-missing) img{aspect-ratio:auto}

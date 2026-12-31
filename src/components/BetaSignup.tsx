@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import streetGps from "../assets/beta/street-gps.jpg";
 import {
   ACTIVITIES,
   CONTROLS,
@@ -232,8 +233,7 @@ function WhatYouGet() {
     {
       title: "Street GPS",
       text: "A satnav in a window on the toolbar: turn-by-turn directions on a live map, places and hand-picked routes in every location, and one-click teleport.",
-      images: [],
-      missing: "Street GPS picture",
+      images: [streetGps],
     },
     {
       title: "Locations",
