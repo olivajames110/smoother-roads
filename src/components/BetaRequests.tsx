@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { amAdmin, signIn } from "../lib/comments";
 import { ago } from "../lib/format";
 import {
@@ -23,6 +24,90 @@ import { AdminShell, Stat } from "./AdminNav";
 import { useSurveyFonts } from "./BetaSignup";
 
 type Filter = SignupStatus | "all";
+
+/** One sign-up, question by question in the form's order and wording; a question left blank shows a dash. */
+function FullAnswers({ r, place, onClose }: { r: Signup; place: (id: string) => string; onClose: () => void }) {
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [onClose]);
+  const acts = r.activities ?? [];
+  const many = <T extends string>(list: { id: T; label: string }[], ids: T[] | undefined) =>
+    (ids ?? []).filter((x) => list.some((o) => o.id === x)).map((x) => labelOf(list, x)).join(", ");
+  const explore = r.locations_explore ?? [];
+  const parts: { title: string; rows: [string, string | undefined][] }[] = [
+    {
+      title: "About you",
+      rows: [
+        ["Your name or handle", r.name],
+        ["Your email", r.email],
+        ["What do you drive with?", many(CONTROLS, r.controls)],
+        ["Have you used Smoother Roads before?", r.used_before && labelOf(USED_BEFORE, r.used_before)],
+        ["How long have you used Microsoft Flight Simulator 2024?", r.sim_time && labelOf(SIM_TIMES, r.sim_time)],
+      ],
+    },
+    {
+      title: "What you'll use",
+      rows: [
+        ["Which parts of the mod do you plan on using?", many(INTERESTS, r.interests)],
+        ["What do you plan on using Street GPS for?", [many(GPS_USES, acts), r.gps_other && "“" + r.gps_other + "”"].filter(Boolean).join(": ")],
+        ["Which activities interest you the most?", many(ACTIVITIES, acts)],
+        ["Which vehicles are you most likely going to use?", many(VEHICLES, r.vehicles_use)],
+        ["Which are you most excited to try?", many(VEHICLES, r.vehicles_top)],
+        ["Any other vehicles you'd like to see in the future?", r.vehicles_wish],
+      ],
+    },
+    {
+      title: "Locations",
+      rows: [
+        ["Which locations do you expect to explore?", explore.map(place).join(", ")],
+        ["If you don't mind sharing, what type of places?", r.locations_own],
+        ["Which locations do you wish to see in the future?", [...(r.locations_wish ?? []).map(place), ...(r.locations_wish_other ? r.locations_wish_other.split("; ") : [])].join(" · ")],
+      ],
+    },
+    {
+      title: "How the mod should be offered",
+      rows: [
+        ["Which would you prefer?", r.packaging && labelOf(PACKAGING, r.packaging)],
+        ["Why?", r.packaging_why],
+        ["Anything else?", r.note],
+      ],
+    },
+  ];
+  return createPortal(
+    <div className="sv-vars bq-full" role="dialog" aria-modal="true" aria-label={"Full answers of " + r.name} onClick={onClose}>
+      <div className="bq-full-box" onClick={(e) => e.stopPropagation()}>
+        <header>
+          <div>
+            <h2>{r.name}</h2>
+            <p>
+              {r.email} · signed up {new Date(r.created_at).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })} ·{" "}
+              {r.status === "sent" ? "beta sent" : "waiting"}
+            </p>
+          </div>
+          <button type="button" className="bq-full-x" aria-label="Close" autoFocus onClick={onClose}>
+            ×
+          </button>
+        </header>
+        {parts.map((p) => (
+          <section key={p.title}>
+            <h3>{p.title}</h3>
+            <dl>
+              {p.rows.map(([q, a]) => (
+                <div key={q} className={a ? "" : "blank"}>
+                  <dt>{q}</dt>
+                  <dd>{a || "—"}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        ))}
+      </div>
+    </div>,
+    document.body,
+  );
+}
 
 const labelOf = <T extends string>(list: { id: T; label: string }[], id: T) => list.find((o) => o.id === id)?.label ?? "";
 
@@ -93,6 +178,8 @@ export function BetaRequests() {
     return list.map(([id, count]) => ({ id, label: place(id), n: count, pct: Math.round((100 * count) / top) }));
   };
 
+  // the sign-up whose full answers are open (local dev: ?full=1 opens that sample row, for screenshots)
+  const [full, setFull] = useState(() => (import.meta.env.DEV && new URLSearchParams(location.search).get("full")) || "");
   const refresh = async () => {
     const ok = BETA_DEMO || (await amAdmin());
     setAdmin(ok);
@@ -231,6 +318,9 @@ export function BetaRequests() {
                   </button>
                   <span className="bq-when">{ago(new Date(r.created_at).getTime())}</span>
                   <span className="bq-grow" />
+                  <button className="bq-chip" onClick={() => setFull(r.id)}>
+                    View full answers
+                  </button>
                   <button className={"bq-chip" + (r.status === "new" ? " go" : "")} onClick={() => run(setSignupStatus(r.id, r.status === "new" ? "sent" : "new"))}>
                     {r.status === "new" ? "Mark sent" : "Sent · undo"}
                   </button>
@@ -260,6 +350,8 @@ export function BetaRequests() {
             );
           })}
         </section>
+
+        {full && rows.some((r) => r.id === full) && <FullAnswers r={rows.find((r) => r.id === full)!} place={place} onClose={() => setFull("")} />}
 
         <div className="dash-stack">
           {charts.map((c) => (
