@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import beforeAfter from "../assets/beta/locations-before-after.jpg";
 import streetGps from "../assets/beta/street-gps.jpg";
 import {
   ACTIVITIES,
@@ -238,8 +239,7 @@ function WhatYouGet() {
     {
       title: "Locations",
       text: "Cities, towns and mountain roads where the broken scanned streets are replaced with a smooth, drivable surface. Buildings stay as they are.",
-      images: [],
-      missing: "Smoothed road picture",
+      images: [beforeAfter],
     },
   ];
   return (
