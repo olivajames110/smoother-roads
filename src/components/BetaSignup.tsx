@@ -1,6 +1,16 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import logoFull from "../assets/logo-full.png";
+import baHighwayBefore from "../assets/beta/ba-highway-before.jpg";
+import baHighwayAfter from "../assets/beta/ba-highway-after.jpg";
+import baJunctionBefore from "../assets/beta/ba-junction-before.jpg";
+import baJunctionAfter from "../assets/beta/ba-junction-after.jpg";
+import baRoadBefore from "../assets/beta/ba-road-before.jpg";
+import baRoadAfter from "../assets/beta/ba-road-after.jpg";
+import baAerialBefore from "../assets/beta/ba-aerial-before.jpg";
+import baAerialAfter from "../assets/beta/ba-aerial-after.jpg";
+import baYardBefore from "../assets/beta/ba-yard-before.jpg";
+import baYardAfter from "../assets/beta/ba-yard-after.jpg";
 import locAfter from "../assets/beta/locations-after.jpg";
 import locBefore from "../assets/beta/locations-before.jpg";
 import streetGps from "../assets/beta/street-gps.jpg";
@@ -316,18 +326,47 @@ function Lightbox({ shots, at, onAt }: { shots: Shot[]; at: number; onAt: (i: nu
 }
 
 /** The same street before and after, one over the other: drag the handle (or use the arrow keys) to wipe between them. */
-function BeforeAfter({ before, after }: { before: string; after: string }) {
+// The before / after examples on the "Improved Terrain & Cities" card, clicked through with the arrows
+const COMPARE = [
+  { before: baHighwayBefore, after: baHighwayAfter, what: "A highway" },
+  { before: baJunctionBefore, after: baJunctionAfter, what: "A junction by an airfield" },
+  { before: baRoadBefore, after: baRoadAfter, what: "A two-lane road" },
+  { before: locBefore, after: locAfter, what: "A residential street" },
+  { before: baAerialBefore, after: baAerialAfter, what: "A neighborhood from above" },
+  { before: baYardBefore, after: baYardAfter, what: "A side street" },
+];
+
+function BeforeAfter({ pairs }: { pairs: { before: string; after: string; what: string }[] }) {
   const [at, setAt] = useState(50);
+  const [n, setN] = useState(0);
+  const go = (by: number) => {
+    setN((n + by + pairs.length) % pairs.length);
+    setAt(50);
+  };
+  const p = pairs[n];
   return (
     <div className="sv-ba sv-get-pics" style={{ "--at": at + "%" } as CSSProperties}>
-      <img src={after} alt="The street after: a smooth, drivable road" draggable={false} />
-      <img className="sv-ba-before" src={before} alt="The same street before: broken, bumpy ground" draggable={false} />
+      <img key={"a" + n} src={p.after} alt={p.what + ", after: a smooth, drivable road"} draggable={false} />
+      <img key={"b" + n} className="sv-ba-before" src={p.before} alt={p.what + ", before: broken, bumpy ground"} draggable={false} />
       <span className="sv-ba-tag before">Before</span>
       <span className="sv-ba-tag after">After</span>
       <span className="sv-ba-line" aria-hidden="true">
         <i>‹ ›</i>
       </span>
-      <input type="range" min={0} max={100} step={0.5} value={at} aria-label="Slide between before and after" onChange={(e) => setAt(Number(e.target.value))} />
+      <input type="range" min={0} max={100} step={0.5} value={at} aria-label={"Slide between before and after: " + p.what} onChange={(e) => setAt(Number(e.target.value))} />
+      {pairs.length > 1 && (
+        <span className="sv-ba-nav">
+          <button type="button" aria-label="Previous example" onClick={() => go(-1)}>
+            ‹
+          </button>
+          <b aria-live="polite">
+            {n + 1} / {pairs.length}
+          </b>
+          <button type="button" aria-label="Next example" onClick={() => go(1)}>
+            ›
+          </button>
+        </span>
+      )}
     </div>
   );
 }
@@ -399,7 +438,7 @@ function WhatYouGet() {
       <h2>What's Included In The Beta Download</h2>
       {parts.map((p) => (
         <article key={p.title} className="sv-get-item">
-          {p.compare && <BeforeAfter before={locBefore} after={locAfter} />}
+          {p.compare && <BeforeAfter pairs={COMPARE} />}
           <div className={"sv-get-pics" + (p.shots.length > 1 ? " many" : "")} hidden={p.shots.length === 0}>
             {p.shots.map((s) => (
               <button key={s.thumb} type="button" className="sv-get-pic" aria-label={`Enlarge: ${s.caption}`} onClick={() => setOpen(all.indexOf(s))}>

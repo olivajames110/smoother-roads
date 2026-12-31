@@ -1675,3 +1675,9 @@ a.bq-link{text-decoration:none}
 /* the cat sits left of the title, as a small avatar (Jim, 2026-12-31) */
 .sv-head .sv-cat-box{order:-1;flex:none}
 .sv-wrap.split .sv-head .sv-cat{width:clamp(64px,8.5vh,88px);height:clamp(64px,8.5vh,88px)}
+/* before / after: step through the examples (above the slider's invisible range input) */
+.sv-ba-nav{position:absolute;top:8px;right:8px;z-index:2;display:flex;align-items:center;gap:2px;padding:2px;border-radius:999px;background:rgba(8,12,11,.82);color:#e9efed}
+.sv-ba-nav b{min-width:38px;text-align:center;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.sv-ba-nav button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;font-size:20px;line-height:1;padding-bottom:2px}
+.sv-ba-nav button:hover{background:#17443a;color:#d9fbef}
+.sv-ba-nav button:focus-visible{outline:2px solid #7fd6bb}
