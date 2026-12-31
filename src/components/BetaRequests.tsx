@@ -44,7 +44,7 @@ function FullAnswers({ r, place, onClose }: { r: Signup; place: (id: string) => 
       rows: [
         ["Your name or handle", r.name],
         ["Your email", r.email],
-        ["What do you drive with?", many(CONTROLS, r.controls)],
+        ["What do you drive ground vehicles with?", many(CONTROLS, r.controls)],
         ["Have you used Smoother Roads before?", r.used_before && labelOf(USED_BEFORE, r.used_before)],
         ["How long have you used Microsoft Flight Simulator 2024?", r.sim_time && labelOf(SIM_TIMES, r.sim_time)],
         ["How often do you play Microsoft Flight Simulator?", r.play_frequency && labelOf(PLAY_FREQUENCIES, r.play_frequency)],

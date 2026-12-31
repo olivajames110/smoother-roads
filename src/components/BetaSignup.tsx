@@ -707,7 +707,7 @@ export function BetaSignup() {
                 />
                 {tried && !emailOk && <p className="sv-err">Please enter a valid email address. The download is sent there.</p>}
               </Question>
-              <Question n={q()} title="What do you drive with?" tag="Multi Select">
+              <Question n={q()} title="What do you drive ground vehicles with?" tag="Multi Select">
                 <Choices name="controls" options={CONTROLS} value={form.controls} onChange={(id) => any("controls", id)} />
               </Question>
               <Question n={q()} title="Have you used Smoother Roads before?" tag="Choose one">
