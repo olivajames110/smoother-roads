@@ -2,7 +2,7 @@ import L from "leaflet";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { amAdmin, signIn, signOut } from "../lib/comments";
 import { ago } from "../lib/format";
-import { AdminNav } from "./AdminNav";
+import { AdminShell } from "./AdminNav";
 import {
   deleteReport,
   fetchReports,
@@ -196,19 +196,20 @@ export function Reports() {
   if (!admin) return <SignIn onDone={refresh} />;
 
   return (
+    <AdminShell
+      fill
+      current="reports"
+      title={`Smoothing requests (${rows.length})`}
+      lead="Spots drivers sent from the Street GPS. They see the status you set here."
+      actions={
+        <button className="btn sm" onClick={() => run(Promise.resolve())}>
+          Refresh
+        </button>
+      }
+      onSignOut={() => run(signOut())}
+    >
     <div className="rp">
       <aside className="rp-side">
-        <AdminNav current="reports" className="admin-nav-side" onSignOut={() => run(signOut())} />
-        <header className="rp-head">
-          <div className="rp-title">
-            <h1>Smoothing requests</h1>
-            <span className="rp-total">{rows.length}</span>
-          </div>
-          <p className="rp-lead">Spots drivers sent from the Street GPS. They see the status you set here.</p>
-          <nav className="rp-nav">
-            <button onClick={() => run(Promise.resolve())}>Refresh</button>
-          </nav>
-        </header>
 
         <div className="rp-tools">
           <input className="input" placeholder="Search street, note or coordinates" value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -293,5 +294,6 @@ export function Reports() {
 
       <ReportsMap rows={shown} selected={selected} onSelect={select} />
     </div>
+    </AdminShell>
   );
 }

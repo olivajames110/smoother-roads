@@ -3,13 +3,20 @@ import {
   CONTROLS,
   EMAIL_OK,
   INTERESTS,
+  loadBetaPlaces,
+  OWN_PLACES,
   PACKAGING,
   PACKAGING_WHY,
   sendSignup,
   SIM_TIMES,
+  TOP_VEHICLES,
   USED_BEFORE,
+  VEHICLES,
+  type BetaPlace,
   type SignupForm,
+  type Vehicle,
 } from "../lib/beta";
+import { LocationPick } from "./LocationPick";
 
 const EMPTY: SignupForm = {
   name: "",
@@ -20,6 +27,13 @@ const EMPTY: SignupForm = {
   packaging: "",
   packaging_why: "",
   interests: [],
+  vehicles_use: [],
+  vehicles_top: [],
+  vehicles_wish: "",
+  locations_explore: [],
+  locations_own: "",
+  locations_wish: [],
+  locations_wish_other: "",
   note: "",
 };
 
@@ -122,6 +136,81 @@ function Choices<T extends string>({
   );
 }
 
+/** The vehicles as picture cards; with max, no more than that many can be chosen. */
+function VehiclePick({ name, value, onChange, max }: { name: string; value: Vehicle[]; onChange: (v: Vehicle[]) => void; max?: number }) {
+  const full = max != null && value.length >= max;
+  return (
+    <div className="sv-cars">
+      {VEHICLES.map((v) => {
+        const on = value.includes(v.id);
+        return (
+          <label key={v.id} className={"sv-car" + (!on && full ? " off" : "")}>
+            <img src={v.image} alt="" loading="lazy" />
+            <span className="sv-car-text">
+              <input
+                type="checkbox"
+                name={name}
+                checked={on}
+                disabled={!on && full}
+                onChange={() => onChange(on ? value.filter((x) => x !== v.id) : [...value, v.id])}
+              />
+              <span>
+                {v.label}
+                <small>{v.model}</small>
+              </span>
+            </span>
+          </label>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Top of the form: what is in the beta, with pictures. A part without a picture yet shows where one goes (local dev only). */
+function WhatYouGet() {
+  const parts: { title: string; text: string; images: string[]; missing?: string }[] = [
+    {
+      title: "Free Sport Vehicles",
+      text: "Six drivable vehicles built for these roads: a sport bike, a roadster, a rally car, a quad, a three-wheeler and a go-kart, each with its own handling, sound and dash.",
+      images: VEHICLES.map((v) => v.image),
+    },
+    {
+      title: "Street GPS",
+      text: "A satnav in a window on the toolbar: turn-by-turn directions on a live map, places and hand-picked routes in every location, and one-click teleport.",
+      images: [],
+      missing: "Street GPS picture",
+    },
+    {
+      title: "Locations",
+      text: "Cities, towns and mountain roads where the broken scanned streets are replaced with a smooth, drivable surface. Buildings stay as they are.",
+      images: [],
+      missing: "Smoothed road picture",
+    },
+  ];
+  return (
+    <section className="sv-get" aria-label="What you get">
+      <h2>What you get</h2>
+      {parts.map((p) => (
+        <article key={p.title} className="sv-get-item">
+          {p.images.length > 0 ? (
+            <div className={"sv-get-pics" + (p.images.length > 1 ? " many" : "")}>
+              {p.images.map((src) => (
+                <img key={src} src={src} alt="" loading="lazy" />
+              ))}
+            </div>
+          ) : (
+            import.meta.env.DEV && <div className="sv-get-pics sv-get-missing">{p.missing}: not supplied yet (this box shows in local dev only)</div>
+          )}
+          <div>
+            <h3>{p.title}</h3>
+            <p>{p.text}</p>
+          </div>
+        </article>
+      ))}
+    </section>
+  );
+}
+
 /** /smoother-roads/beta: sign up for the beta. The dev gets the answers and emails the download. */
 export function BetaSignup() {
   useSurveyFonts();
@@ -130,6 +219,11 @@ export function BetaSignup() {
   const [error, setError] = useState("");
   const [done, setDone] = useState<"" | "ok" | "again">("");
   const [tried, setTried] = useState(false);
+  const [places, setPlaces] = useState<{ beta: BetaPlace[]; wish: BetaPlace[] }>({ beta: [], wish: [] });
+
+  useEffect(() => {
+    loadBetaPlaces().then(setPlaces, () => {});
+  }, []);
 
   const set = (p: Partial<SignupForm>) => setForm((f) => ({ ...f, ...p }));
   const any = <K extends "controls" | "interests">(k: K, id: SignupForm[K][number]) => {
@@ -160,7 +254,7 @@ export function BetaSignup() {
 
   // "Why three folders?" / "Why one folder?": a click on a reason adds it to the text (a second click takes it out again)
   const why = PACKAGING_WHY[form.packaging];
-  const noWhy = form.packaging === "no-preference";
+  // no "why" question until three folders or one folder is chosen, and none for No preference
   const parts = () => form.packaging_why.split(/\s*[.;]\s+|\s*\n+\s*/).map((s) => s.trim().replace(/\.$/, "")).filter(Boolean);
   const hasReason = (r: string) => parts().some((p) => p.toLowerCase() === r.toLowerCase());
   const toggleReason = (r: string) => {
@@ -190,9 +284,14 @@ export function BetaSignup() {
       .finally(() => setBusy(false));
   };
 
+  // questions are numbered in the order they show (some only show after an answer)
+  let shown = 0;
+  const q = () => ++shown;
+  const own = form.locations_explore.includes(OWN_PLACES);
+
   return (
     <div className="sv" ref={page}>
-      <main className="sv-wrap">
+      <main className={"sv-wrap" + (done ? "" : " split")}>
         <div className="sv-top">
           <a className="sv-home" href={base}>
             Smoother Roads
@@ -222,6 +321,7 @@ export function BetaSignup() {
                 The beta has what is coming in 1.0.0: the new free vehicles, Street GPS and the locations, in one download. Sign up and
                 I'll email you the download.
               </p>
+              <WhatYouGet />
               <div className="sv-box">
                 <h2>Only your name and email are needed.</h2>
                 <p>The other questions are optional. They help me decide how to package the release.</p>
@@ -243,11 +343,11 @@ export function BetaSignup() {
             }}
           >
             <Part n={1} title="About you">
-              <Question n={1} title="Your name or handle" tag="Required">
+              <Question n={q()} title="Your name or handle" tag="Required">
                 <input type="text" maxLength={60} autoComplete="nickname" value={form.name} onChange={(e) => set({ name: e.target.value })} />
                 {tried && !nameOk && <p className="sv-err">Please enter a name or handle.</p>}
               </Question>
-              <Question n={2} title="Your email" tag="Required" hint="Only used to send you the beta. It is never shown on the site or shared.">
+              <Question n={q()} title="Your email" tag="Required" hint="Only used to send you the beta. It is never shown on the site or shared.">
                 <input
                   type="text"
                   inputMode="email"
@@ -259,24 +359,69 @@ export function BetaSignup() {
                 />
                 {tried && !emailOk && <p className="sv-err">Please enter a valid email address. The download is sent there.</p>}
               </Question>
-              <Question n={3} title="What do you drive with?" tag="Choose any">
+              <Question n={q()} title="What do you drive with?" tag="Choose any">
                 <Choices name="controls" options={CONTROLS} value={form.controls} onChange={(id) => any("controls", id)} />
               </Question>
-              <Question n={4} title="Have you used Smoother Roads before?" tag="Choose one">
+              <Question n={q()} title="Have you used Smoother Roads before?" tag="Choose one">
                 <Choices name="used_before" options={USED_BEFORE} value={form.used_before} onChange={(id) => set({ used_before: id })} />
               </Question>
-              <Question n={5} title="How long have you used Microsoft Flight Simulator 2024?" tag="Choose one">
+              <Question n={q()} title="How long have you used Microsoft Flight Simulator 2024?" tag="Choose one">
                 <Choices name="sim_time" options={SIM_TIMES} value={form.sim_time} onChange={(id) => set({ sim_time: id })} />
               </Question>
             </Part>
 
-            <Part n={2} title="How the mod should be offered" lead="1.0.0 will have locations, Street GPS and vehicles. I haven't decided how to package them.">
-              <Question n={6} title="Which would you prefer?" tag="Choose one">
+            <Part n={2} title="What you'll use">
+              <Question n={q()} title="Which parts of the mod do you plan on using?" tag="Choose any">
+                <Choices name="interests" options={INTERESTS} value={form.interests} onChange={(id) => any("interests", id)} />
+              </Question>
+              <Question n={q()} title="Which vehicles are you most likely going to use?" tag="Choose any">
+                <VehiclePick name="vehicles_use" value={form.vehicles_use} onChange={(v) => set({ vehicles_use: v })} />
+              </Question>
+              <Question n={q()} title="Which are you most excited to try?" tag={`Up to ${TOP_VEHICLES}`} hint={`Your top ${TOP_VEHICLES}, in no particular order.`}>
+                <VehiclePick name="vehicles_top" max={TOP_VEHICLES} value={form.vehicles_top} onChange={(v) => set({ vehicles_top: v })} />
+              </Question>
+              <Question n={q()} title="Any other vehicles you'd like to see in the future?" tag="Free text">
+                <textarea rows={2} maxLength={500} value={form.vehicles_wish} onChange={(e) => set({ vehicles_wish: e.target.value })} />
+              </Question>
+            </Part>
+
+            <Part n={3} title="Locations" lead="Click a dot on the map or a name under it.">
+              <Question n={q()} title="Which locations do you expect to explore?" tag="Choose any" hint="These are the locations in the beta.">
+                <LocationPick label="Locations you expect to explore" places={places.beta} value={form.locations_explore} onChange={(v) => set({ locations_explore: v })} />
+                <div className="sv-opts">
+                  <label className="sv-opt">
+                    <input
+                      type="checkbox"
+                      checked={own}
+                      onChange={() => set({ locations_explore: own ? form.locations_explore.filter((x) => x !== OWN_PLACES) : [...form.locations_explore, OWN_PLACES] })}
+                    />
+                    <span>
+                      Places of my own
+                      <small>Somewhere that isn't one of these locations: my home town, a favorite road.</small>
+                    </span>
+                  </label>
+                </div>
+              </Question>
+              {own && (
+                <Question n={q()} title="If you don't mind sharing, what type of places?" tag="Free text">
+                  <textarea rows={2} maxLength={500} value={form.locations_own} onChange={(e) => set({ locations_own: e.target.value })} />
+                </Question>
+              )}
+              <Question n={q()} title="Which locations do you wish to see in the future?" tag="Choose any" hint="Places people have requested, or that are being worked on.">
+                <LocationPick label="Locations you wish to see" places={places.wish} value={form.locations_wish} onChange={(v) => set({ locations_wish: v })} />
+              </Question>
+              <Question n={q()} title="Somewhere that isn't listed?" tag="Free text">
+                <textarea rows={2} maxLength={500} value={form.locations_wish_other} onChange={(e) => set({ locations_wish_other: e.target.value })} />
+              </Question>
+            </Part>
+
+            <Part n={4} title="How the mod should be offered" lead="1.0.0 will have locations, Street GPS and vehicles. I haven't decided how to package them.">
+              <Question n={q()} title="Which would you prefer?" tag="Choose one">
                 {/* a different answer starts its "why" again: the suggested reasons belong to one answer */}
                 <Choices name="packaging" options={PACKAGING} value={form.packaging} onChange={(id) => set({ packaging: id, packaging_why: "" })} />
               </Question>
-              {form.packaging !== "no-preference" && (
-                <Question n={7} title={why?.title ?? "Why that one?"} tag={why ? "Pick or write" : "Free text"}>
+              {why && (
+                <Question n={q()} title={why.title} tag="Pick or write">
                   {why && (
                     <div className="sv-chips" role="group" aria-label="Add to your answer">
                       {why.reasons.map((r) => (
@@ -289,10 +434,7 @@ export function BetaSignup() {
                   <textarea rows={3} maxLength={500} value={form.packaging_why} onChange={(e) => set({ packaging_why: e.target.value })} />
                 </Question>
               )}
-              <Question n={noWhy ? 7 : 8} title="What are you most interested in?" tag="Choose any">
-                <Choices name="interests" options={INTERESTS} value={form.interests} onChange={(id) => any("interests", id)} />
-              </Question>
-              <Question n={noWhy ? 8 : 9} title="Anything else?" tag="Free text">
+              <Question n={q()} title="Anything else?" tag="Free text">
                 <textarea rows={3} maxLength={1000} value={form.note} onChange={(e) => set({ note: e.target.value })} />
               </Question>
             </Part>

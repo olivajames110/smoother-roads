@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AdminNav } from "./AdminNav";
+import { AdminShell, Stat } from "./AdminNav";
 import {
   accessToken,
   addComment,
@@ -131,18 +131,25 @@ export function Admin() {
     .flatMap((a) => a.comments.map((c): [Area, AreaComment] => [a, c]))
     .sort((x, y) => y[1].date - x[1].date);
 
+  const listed = areas.filter((a) => !a.local);
+
   return (
-    <div className="admin">
-      <AdminNav current="admin" className="admin-nav-top" onSignOut={() => run(signOut())} />
-      <div className="admin-top">
-        <h1>Admin</h1>
-      </div>
+    <AdminShell current="admin" title="Comments and areas" lead="Reply to or hide comments, and set each area's status." onSignOut={() => run(signOut())}>
       {error && <p className="admin-err">{error}</p>}
+      <div className="dash-stats">
+        <Stat label="Comments" value={thread.length} note={`${thread.filter(([, c]) => c.hidden).length} hidden`} />
+        <Stat label="Areas" value={listed.length} note={`${listed.filter((a) => a.hidden).length} hidden`} />
+        <Stat label="Released" value={listed.filter((a) => a.status === "released").length} />
+        <Stat label="In progress" value={listed.filter((a) => a.status === "progress").length} />
+        <Stat label="Requested" value={listed.filter((a) => a.status === "requested").length} />
+      </div>
 
-      <h2>Auth token</h2>
-      <TokenCopy />
-
-      <h2>Comments ({thread.length})</h2>
+      <div className="dash-cols even">
+        <section className="dash-card">
+          <header className="dash-card-head">
+            <h2>Comments</h2>
+            <span className="dash-note">{thread.length}</span>
+          </header>
       {thread.length === 0 && <p className="mut">Nothing yet.</p>}
       {thread.map(([a, c]) => (
         <div key={c.id} className={"admin-row" + (c.hidden ? " off" : "")}>
@@ -164,10 +171,21 @@ export function Admin() {
         </div>
       ))}
 
-      <h2>Regions</h2>
-      {areas
-        .filter((a) => !a.local)
-        .map((a) => (
+        </section>
+
+        <div className="dash-stack">
+          <section className="dash-card">
+            <header className="dash-card-head">
+              <h2>Auth token</h2>
+            </header>
+            <TokenCopy />
+          </section>
+          <section className="dash-card">
+            <header className="dash-card-head">
+              <h2>Areas</h2>
+              <span className="dash-note">{listed.length}</span>
+            </header>
+      {listed.map((a) => (
           <div key={a.id} className={"admin-status" + (a.hidden ? " off" : "")}>
             <span>
               {a.name}
@@ -206,6 +224,9 @@ export function Admin() {
             </button>
           </div>
         ))}
-    </div>
+          </section>
+        </div>
+      </div>
+    </AdminShell>
   );
 }

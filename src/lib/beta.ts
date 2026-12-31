@@ -1,3 +1,11 @@
+import atc from "../assets/beta/honda-atc250es-big-red.jpg";
+import atv from "../assets/beta/yamaha-bear-tracker-250.jpg";
+import goKart from "../assets/beta/honda-odyssey.jpg";
+import rallyCar from "../assets/beta/subaru-wrx.jpg";
+import roadster from "../assets/beta/ducati-scrambler.jpg";
+import sportBike from "../assets/beta/ducati-panigale.jpg";
+import { loadAreas } from "./data";
+import { centerOf } from "./geo";
 import { ensureVisitor, sb } from "./supabase";
 
 // Beta sign-ups (supabase/038_beta_signups.sql): the form at /smoother-roads/beta adds a row; only the admin reads them
@@ -8,6 +16,7 @@ export type Control = "wheel" | "controller" | "keyboard" | "stick";
 export type UsedBefore = "" | "no" | "locations" | "locations-gps";
 export type Packaging = "" | "one" | "three" | "no-preference";
 export type Interest = "locations" | "gps" | "vehicles";
+export type Vehicle = "sport-bike" | "roadster" | "rally-car" | "atv" | "atc" | "go-kart";
 export type SignupStatus = "new" | "sent";
 
 export interface SignupForm {
@@ -19,6 +28,14 @@ export interface SignupForm {
   packaging: Packaging;
   packaging_why: string;
   interests: Interest[];
+  vehicles_use: Vehicle[]; // most likely to use (supabase/039_beta_signup_vehicles.sql)
+  vehicles_top: Vehicle[]; // most excited to try: up to 3, no order
+  // supabase/040_beta_signup_locations.sql
+  vehicles_wish: string; // other vehicles they would like to see
+  locations_explore: string[]; // area ids they expect to explore; OWN_PLACES = places of their own
+  locations_own: string; // what type of places those are
+  locations_wish: string[]; // area ids they wish for in the future
+  locations_wish_other: string; // somewhere that isn't listed
   note: string;
 }
 
@@ -81,6 +98,75 @@ export const INTERESTS: { id: Interest; label: string }[] = [
   { id: "gps", label: "Street GPS" },
 ];
 
+// The vehicles of the pack: the type is the label, the real model goes under it (pictures: SmootherRoadsVehicles/images/thumbnails)
+export const VEHICLES: { id: Vehicle; label: string; model: string; image: string }[] = [
+  { id: "sport-bike", label: "Sport bike", model: "Ducati Panigale", image: sportBike },
+  { id: "roadster", label: "Roadster", model: "Ducati Scrambler", image: roadster },
+  { id: "rally-car", label: "Rally car", model: "2015 Subaru WRX", image: rallyCar },
+  { id: "atv", label: "4-Wheel ATV", model: "2004 Yamaha Bear Tracker 250", image: atv },
+  { id: "atc", label: "3-Wheel ATC", model: "1985 Honda ATC 250ES Big Red", image: atc },
+  { id: "go-kart", label: "Go-kart", model: "1984 Honda Odyssey", image: goKart },
+];
+export const TOP_VEHICLES = 3;
+
+// ---- locations on the form ----
+export interface BetaPlace {
+  id: string;
+  name: string; // "Tokyo, Japan"
+  short: string; // "Tokyo"
+  country: string;
+  lat: number;
+  lon: number;
+}
+
+/** In locations_explore: "places of my own", not one of the listed locations. */
+export const OWN_PLACES = "own";
+
+// The locations of the beta, by a piece of the area's name on the site (the ones that passed the load test of 2026-12-30,
+// plus San Diego and Las Vegas). Every other area on the site (requested, in progress, being reworked) is a "wish".
+const IN_BETA = [
+  "tulsa", "winslow", "copenhagen", "geelong", "denver", "osaka", "montreal", "tokyo", "odawara", "edmonton", "pikes peak",
+  "courchevel", "mount fuji", "mount washington", "revelstoke", "quebec", "québec", "vesuvius", "sept-iles", "sept-îles",
+  "cypress", "nuuk", "uummannaq", "san diego", "las vegas",
+];
+// Beta locations that may not be on the site's list yet (new in 0.6.7): added unless an area with that name piece exists
+const NEW_IN_BETA: (BetaPlace & { match: string })[] = [
+  { match: "quebec", id: "quebec-city-qc", name: "Quebec City, QC", short: "Quebec City", country: "Canada", lat: 46.8093, lon: -71.2084 },
+  { match: "downtown", id: "edmonton-downtown-ab", name: "Edmonton, AB (downtown)", short: "Edmonton (downtown)", country: "Canada", lat: 53.5425, lon: -113.4961 },
+  { match: "revelstoke", id: "mount-revelstoke-bc", name: "Mount Revelstoke, BC", short: "Mount Revelstoke", country: "Canada", lat: 51.0054, lon: -118.1981 },
+  { match: "cypress", id: "cypress-bowl-bc", name: "Cypress Bowl Road, BC", short: "Cypress Bowl Road", country: "Canada", lat: 49.3467, lon: -123.1931 },
+  { match: "nuuk", id: "nuuk-greenland", name: "Nuuk, Greenland", short: "Nuuk", country: "Greenland", lat: 64.1814, lon: -51.6941 },
+  { match: "uummannaq", id: "uummannaq-greenland", name: "Uummannaq, Greenland", short: "Uummannaq", country: "Greenland", lat: 70.6747, lon: -52.1264 },
+];
+
+let placesJob: Promise<{ beta: BetaPlace[]; wish: BetaPlace[] }> | undefined;
+
+/** The site's areas, split into the beta's locations and the ones still wished for. */
+export function loadBetaPlaces() {
+  placesJob ??= loadAreas().then((areas) => {
+    const beta: BetaPlace[] = [];
+    const wish: BetaPlace[] = [];
+    // the same place can be on the site twice (the published list and an older request): one name, one entry
+    const seen = new Set<string>();
+    const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    for (const a of areas) {
+      if (a.hidden || a.local || a.status === "unable") continue;
+      const [lat, lon] = centerOf(a.shape);
+      const name = a.name.toLowerCase();
+      // "Edmonton, AB (south)" keeps its bracket: there are two Edmontons
+      const short = a.name.split(",")[0] + (/\(.+\)/.test(a.name) ? " " + a.name.match(/\(.+\)/)![0] : "");
+      if (seen.has(plain(short))) continue;
+      seen.add(plain(short));
+      (IN_BETA.some((k) => name.includes(k)) ? beta : wish).push({ id: a.id, name: a.name, short, country: a.country || "Other", lat, lon });
+    }
+    for (const { match, ...p } of NEW_IN_BETA) if (!beta.some((b) => b.name.toLowerCase().includes(match))) beta.push(p);
+    // a plain "Edmonton" on the site is the downtown area ("Edmonton, AB (south)" is the other one)
+    if (beta.some((b) => plain(b.short) === "edmonton")) return { beta: beta.filter((b) => b.id !== "edmonton-downtown-ab"), wish };
+    return { beta, wish };
+  });
+  return placesJob;
+}
+
 export const EMAIL_OK = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 /** Adds the sign-up. "again" = this email address is already on the list (nothing was changed). */
@@ -91,6 +177,9 @@ export async function sendSignup(form: SignupForm): Promise<"ok" | "again"> {
     name: form.name.trim(),
     email: form.email.trim(),
     packaging_why: form.packaging_why.trim(),
+    vehicles_wish: form.vehicles_wish.trim(),
+    locations_own: form.locations_explore.includes(OWN_PLACES) ? form.locations_own.trim() : "",
+    locations_wish_other: form.locations_wish_other.trim(),
     note: form.note.trim(),
   });
   if (!error) return "ok";
@@ -103,9 +192,9 @@ export async function sendSignup(form: SignupForm): Promise<"ok" | "again"> {
 // Local dev only (?demo, like the home page's sample data): sample sign-ups, so the admin list can be seen without signing in
 export const BETA_DEMO = import.meta.env.DEV && new URLSearchParams(location.search).has("demo");
 const DEMO_ROWS: Signup[] = [
-  { id: "1", name: "RallyFan88", email: "rallyfan88@example.com", sim_time: "over-6-months", controls: ["wheel"], used_before: "locations-gps", packaging: "three", packaging_why: "I only want the vehicles and the GPS, my drive is nearly full.", interests: ["vehicles", "gps"], note: "", status: "new", created_at: new Date(Date.now() - 36e5).toISOString() },
-  { id: "2", name: "Mika", email: "mika@example.com", sim_time: "1-6-months", controls: ["controller", "keyboard"], used_before: "no", packaging: "one", packaging_why: "", interests: ["locations"], note: "Looking forward to Tokyo at night.", status: "new", created_at: new Date(Date.now() - 2 * 864e5).toISOString() },
-  { id: "3", name: "Dan", email: "dan@example.com", sim_time: "", controls: [], used_before: "locations", packaging: "one", packaging_why: "", interests: [], note: "", status: "sent", created_at: new Date(Date.now() - 5 * 864e5).toISOString() },
+  { id: "1", name: "RallyFan88", email: "rallyfan88@example.com", sim_time: "over-6-months", controls: ["wheel"], used_before: "locations-gps", packaging: "three", packaging_why: "I only want the vehicles and the GPS, my drive is nearly full.", interests: ["vehicles", "gps"], vehicles_use: ["rally-car", "sport-bike"], vehicles_top: ["rally-car", "go-kart", "atc"], vehicles_wish: "A pickup truck", locations_explore: ["tokyo-japan", "own"], locations_own: "My home town in Ohio", locations_wish: ["rome-italy"], locations_wish_other: "Lisbon", note: "", status: "new", created_at: new Date(Date.now() - 36e5).toISOString() },
+  { id: "2", name: "Mika", email: "mika@example.com", sim_time: "1-6-months", controls: ["controller", "keyboard"], used_before: "no", packaging: "one", packaging_why: "", interests: ["locations"], vehicles_use: ["atv"], vehicles_top: ["atv"], vehicles_wish: "", locations_explore: ["tokyo-japan", "osaka-japan"], locations_own: "", locations_wish: ["rome-italy", "athens-greece"], locations_wish_other: "", note: "Looking forward to Tokyo at night.", status: "new", created_at: new Date(Date.now() - 2 * 864e5).toISOString() },
+  { id: "3", name: "Dan", email: "dan@example.com", sim_time: "", controls: [], used_before: "locations", packaging: "one", packaging_why: "", interests: [], vehicles_use: [], vehicles_top: [], vehicles_wish: "", locations_explore: [], locations_own: "", locations_wish: [], locations_wish_other: "", note: "", status: "sent", created_at: new Date(Date.now() - 5 * 864e5).toISOString() },
 ];
 
 export async function fetchSignups() {

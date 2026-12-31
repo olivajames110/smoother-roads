@@ -7,14 +7,17 @@ import {
   deleteSignup,
   fetchSignups,
   INTERESTS,
+  loadBetaPlaces,
+  OWN_PLACES,
   PACKAGING,
   setSignupStatus,
   SIM_TIMES,
   USED_BEFORE,
+  VEHICLES,
   type Signup,
   type SignupStatus,
 } from "../lib/beta";
-import { AdminNav } from "./AdminNav";
+import { AdminShell, Stat } from "./AdminNav";
 import { useSurveyFonts } from "./BetaSignup";
 
 type Filter = SignupStatus | "all";
@@ -69,6 +72,24 @@ export function BetaRequests() {
   const [filter, setFilter] = useState<Filter>("new");
   const [error, setError] = useState("");
   const [copied, setCopied] = useState("");
+  // area id -> name, for the locations people picked on the form
+  const [placeName, setPlaceName] = useState(new Map<string, string>());
+
+  useEffect(() => {
+    loadBetaPlaces().then(
+      (p) => setPlaceName(new Map([...p.beta, ...p.wish].map((x) => [x.id, x.short]))),
+      () => {},
+    );
+  }, []);
+  const place = (id: string) => (id === OWN_PLACES ? "Places of their own" : (placeName.get(id) ?? id));
+  // the most picked locations of one answer, for a chart
+  const topPlaces = (pick: (r: Signup) => string[] | undefined) => {
+    const n = new Map<string, number>();
+    for (const r of rows) for (const id of pick(r) ?? []) n.set(id, (n.get(id) ?? 0) + 1);
+    const list = [...n.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
+    const top = Math.max(1, ...list.map((x) => x[1]));
+    return list.map(([id, count]) => ({ id, label: place(id), n: count, pct: Math.round((100 * count) / top) }));
+  };
 
   const refresh = async () => {
     const ok = BETA_DEMO || (await amAdmin());
@@ -107,45 +128,64 @@ export function BetaRequests() {
     });
   }, [rows]);
 
+  // how often each answer of a "choose any" question was picked, most picked first
+  const tallyOf = <T extends string>(list: { id: T; label: string }[], pick: (r: Signup) => T[] | undefined) => {
+    const out = list.map((o) => ({ ...o, n: rows.filter((r) => (pick(r) ?? []).includes(o.id)).length }));
+    const top = Math.max(1, ...out.map((o) => o.n));
+    return out.map((o) => ({ ...o, pct: Math.round((100 * o.n) / top) })).sort((a, b) => b.n - a.n);
+  };
+
   if (!ready) return <div className="sv sv-wait">Loading…</div>;
   if (!admin) return <SignIn onDone={refresh} />;
 
   const base = import.meta.env.BASE_URL;
   const waiting = rows.filter((r) => r.status === "new").map((r) => r.email);
 
+  const answered = tally.reduce((n, x) => n + x.n, 0);
+  const lead3 = tally.find((x) => x.id === "three")!;
+  const lead1 = tally.find((x) => x.id === "one")!;
+  const charts: { title: string; note: string; bars: { id: string; label: string; n: number; pct: number }[]; share?: boolean }[] = [
+    { title: "One folder or three", note: `${answered} answers`, bars: tally, share: true },
+    { title: "Parts they plan to use", note: "Choose any", bars: tallyOf(INTERESTS, (r) => r.interests) },
+    { title: "Vehicles most likely to use", note: "Choose any", bars: tallyOf(VEHICLES, (r) => r.vehicles_use) },
+    { title: "Most excited to try", note: "Up to 3 each", bars: tallyOf(VEHICLES, (r) => r.vehicles_top) },
+    { title: "Locations they expect to explore", note: "Top 10", bars: topPlaces((r) => r.locations_explore) },
+    { title: "Locations wished for", note: "Top 10", bars: topPlaces((r) => r.locations_wish) },
+  ];
+
   return (
-    <div className="sv">
-      <main className="sv-wrap">
-        <AdminNav current="beta" />
-        <div className="sv-top">
-          <h1>Beta sign-ups</h1>
-          <p>
-            People who asked for the beta on <a href={base + "beta"}>the sign-up form</a>. Email the download, then mark the row Sent.
-          </p>
-        </div>
+    <AdminShell
+      survey
+      current="beta"
+      title="Beta sign-ups"
+      lead={
+        <>
+          People who asked for the beta on <a href={base + "beta"}>the sign-up form</a>. Email the download, then mark the row Sent.
+        </>
+      }
+      actions={
+        <>
+          <button className="bq-chip" onClick={() => run(Promise.resolve())}>
+            Refresh
+          </button>
+          <button className="bq-chip go" disabled={!waiting.length} onClick={() => copy("all", waiting.join(", "))}>
+            {copied === "all" ? "Copied" : `Copy the ${waiting.length} waiting emails`}
+          </button>
+        </>
+      }
+    >
+      <div className="dash-stats">
+        <Stat label="Waiting for the beta" value={counts.new} note="Not emailed yet" />
+        <Stat label="Sent" value={counts.sent} />
+        <Stat label="All sign-ups" value={counts.all} />
+        <Stat label="Prefer three folders" value={lead3.pct + "%"} note={`${lead3.n} of ${answered} answers`} />
+        <Stat label="Prefer one folder" value={lead1.pct + "%"} note={`${lead1.n} of ${answered} answers`} />
+      </div>
 
-        <section className="sv-part">
-          <header>
-            <div className="sv-pn">{tally.reduce((n, t) => n + t.n, 0)} answers</div>
-            <h2>One folder or three</h2>
-          </header>
-          <div className="bq-tally">
-            {tally.map((t) => (
-              <div key={t.id} className="bq-bar">
-                <span>{t.label}</span>
-                <i>
-                  <b style={{ width: t.pct + "%" }} />
-                </i>
-                <strong>
-                  {t.n} ({t.pct}%)
-                </strong>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="sv-part">
-          <header className="bq-tools">
+      <div className="dash-cols">
+        <section className="dash-card">
+          <header className="dash-card-head">
+            <h2>People</h2>
             <div className="bq-filters" role="tablist" aria-label="Status">
               {(
                 [
@@ -160,19 +200,18 @@ export function BetaRequests() {
                 </button>
               ))}
             </div>
-            <button className="bq-chip" onClick={() => run(Promise.resolve())}>
-              Refresh
-            </button>
-            <button className="bq-chip" disabled={!waiting.length} onClick={() => copy("all", waiting.join(", "))}>
-              {copied === "all" ? "Copied" : `Copy the ${waiting.length} waiting emails`}
-            </button>
           </header>
           {error && <p className="sv-err">{error}</p>}
           {shown.length === 0 && <p className="bq-empty">{rows.length ? "Nobody here." : "No sign-ups yet."}</p>}
           {shown.map((r) => {
             const facts = [
               r.packaging && "Prefers: " + labelOf(PACKAGING, r.packaging),
-              r.interests.length > 0 && "Interested in: " + r.interests.map((i) => labelOf(INTERESTS, i)).join(", "),
+              r.interests.length > 0 && "Plans to use: " + r.interests.map((i) => labelOf(INTERESTS, i)).join(", "),
+              // rows from before 039_beta_signup_vehicles.sql have no vehicle answers
+              (r.vehicles_use ?? []).length > 0 && "Likely to drive: " + r.vehicles_use.map((v) => labelOf(VEHICLES, v)).join(", "),
+              (r.vehicles_top ?? []).length > 0 && "Most excited for: " + r.vehicles_top.map((v) => labelOf(VEHICLES, v)).join(", "),
+              (r.locations_explore ?? []).length > 0 && "Expects to explore: " + r.locations_explore.map(place).join(", "),
+              (r.locations_wish ?? []).length > 0 && "Wishes for: " + r.locations_wish.map(place).join(", "),
               r.controls.length > 0 && "Drives with: " + r.controls.map((c) => labelOf(CONTROLS, c)).join(", "),
               r.used_before && "Used Smoother Roads: " + labelOf(USED_BEFORE, r.used_before),
               r.sim_time && "MSFS 2024: " + labelOf(SIM_TIMES, r.sim_time),
@@ -207,12 +246,38 @@ export function BetaRequests() {
                   </ul>
                 )}
                 {r.packaging_why && <p>Why: {r.packaging_why}</p>}
+                {r.vehicles_wish && <p>Other vehicles: {r.vehicles_wish}</p>}
+                {r.locations_own && <p>Their own places: {r.locations_own}</p>}
+                {r.locations_wish_other && <p>Other locations: {r.locations_wish_other}</p>}
                 {r.note && <p>{r.note}</p>}
               </article>
             );
           })}
         </section>
-      </main>
-    </div>
+
+        <div className="dash-stack">
+          {charts.map((c) => (
+            <section key={c.title} className="dash-card">
+              <header className="dash-card-head">
+                <h2>{c.title}</h2>
+                <span className="dash-note">{c.note}</span>
+              </header>
+              <div className="bq-tally">
+                {c.bars.length === 0 && <p className="bq-empty">No answers yet.</p>}
+                {c.bars.map((b) => (
+                  <div key={b.id} className="bq-bar">
+                    <span>{b.label}</span>
+                    <i>
+                      <b style={{ width: b.pct + "%" }} />
+                    </i>
+                    <strong>{c.share ? `${b.n} (${b.pct}%)` : b.n}</strong>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      </div>
+    </AdminShell>
   );
 }
