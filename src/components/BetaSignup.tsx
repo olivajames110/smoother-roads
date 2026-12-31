@@ -406,7 +406,7 @@ function WhatYouGet() {
   const parts: { title: string; text: string; shots: Shot[]; compare?: boolean; demo?: boolean }[] = [
     {
       title: "6 Free Sport Vehicles",
-      text: "Six drivable vehicles that can be swapped at any point mid-drive. They are not finished: the beta has them as they are right now.",
+      text: "Six drivable vehicles that can be swapped at any point mid-drive. They will most likely still be a work in progress when the beta is out, and I'll rely on your feedback to make them better.",
       shots: VEHICLES.map((v) => ({
         thumb: v.image,
         full: v.large,
