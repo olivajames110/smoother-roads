@@ -319,7 +319,7 @@ function WhatYouGet() {
   const parts: { title: string; text: string; shots: Shot[] }[] = [
     {
       title: "Free Sport Vehicles",
-      text: "Six drivable vehicles built for these roads: a sport bike, a roadster, a rally car, a quad, a three-wheeler and a go-kart, each with its own handling, sound and dash.",
+      text: "Six drivable vehicles built for these roads: a sport bike, a roadster, a rally car, a quad, a three-wheeler and a go-kart that can be swapped mid-drive.",
       shots: VEHICLES.map((v) => ({
         thumb: v.image,
         full: v.large,
