@@ -661,19 +661,25 @@ export function BetaSignup() {
                       <small>Somewhere that isn't one of these locations: my home town, a favorite road.</small>
                     </span>
                   </label>
+                  {own && (
+                    <div className="sv-own-more">
+                      <h5>If you don't mind sharing, what type of places?</h5>
+                      <p className="sv-hint">
+                        Keep it general, like “the town I grew up in” or “a coast road I know”. Please don't give your address or anyone else's. If you wouldn't
+                        post it on a public forum for privacy reasons, don't tell me either.
+                      </p>
+                      <textarea
+                        rows={2}
+                        maxLength={500}
+                        autoFocus
+                        aria-label="What type of places?"
+                        value={form.locations_own}
+                        onChange={(e) => set({ locations_own: e.target.value })}
+                      />
+                    </div>
+                  )}
                 </div>
               </Question>
-              {own && (
-                <Question
-                  boxed
-                  n={q()}
-                  title="If you don't mind sharing, what type of places?"
-                  tag="Free text"
-                  hint="Keep it general, like “the town I grew up in” or “a coast road I know”. Please don't give your address or anyone else's. If you wouldn't post it on a public forum for privacy reasons, don't tell me either."
-                >
-                  <textarea rows={2} maxLength={500} value={form.locations_own} onChange={(e) => set({ locations_own: e.target.value })} />
-                </Question>
-              )}
               <Question
                 boxed
                 n={q()}

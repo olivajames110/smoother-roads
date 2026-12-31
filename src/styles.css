@@ -1572,3 +1572,8 @@ tbody tr:hover{background:var(--soft)}
 .sv-own h4{margin:0 0 8px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
 /* the sign-up button sits at the right, its note to the left of it */
 .sv-form .sv-send{flex-direction:row-reverse;justify-content:flex-start}
+/* the follow-up under a ticked "Places of my own", in the same panel */
+.sv-own-more{margin-top:12px}
+.sv-own-more h5{margin:0 0 4px;font-size:15px;font-weight:600}
+.sv .sv-own-more .sv-hint{margin:0 0 8px}
+.sv .sv-own-more textarea{margin:0;width:100%}

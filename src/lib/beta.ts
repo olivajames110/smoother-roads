@@ -151,7 +151,7 @@ export const OWN_PLACES = "own";
 const IN_BETA = [
   "tulsa", "winslow", "copenhagen", "geelong", "denver", "osaka", "montreal", "tokyo", "odawara", "edmonton", "pikes peak",
   "courchevel", "mount fuji", "mount washington", "revelstoke", "quebec", "québec", "vesuvius", "sept-iles", "sept-îles",
-  "cypress", "nuuk", "uummannaq", "san diego", "las vegas",
+  "cypress", "nuuk", "uummannaq", "san diego", "las vegas", "amalfi", "stelvio",
 ];
 // Beta locations that may not be on the site's list yet (new in 0.6.7): added unless an area with that name piece exists
 const NEW_IN_BETA: (BetaPlace & { match: string })[] = [
@@ -160,6 +160,8 @@ const NEW_IN_BETA: (BetaPlace & { match: string })[] = [
   { match: "revelstoke", id: "mount-revelstoke-bc", name: "Mount Revelstoke, BC", short: "Mount Revelstoke", country: "Canada", lat: 51.0054, lon: -118.1981 },
   { match: "cypress", id: "cypress-bowl-bc", name: "Cypress Bowl Road, BC", short: "Cypress Bowl Road", country: "Canada", lat: 49.3467, lon: -123.1931 },
   { match: "nuuk", id: "nuuk-greenland", name: "Nuuk, Greenland", short: "Nuuk", country: "Greenland", lat: 64.1814, lon: -51.6941 },
+  { match: "amalfi", id: "amalfi-coast-italy", name: "Amalfi Coast, Italy", short: "Amalfi Coast", country: "Italy", lat: 40.6333, lon: 14.6029 },
+  { match: "stelvio", id: "stelvio-pass-italy", name: "Stelvio Pass, Italy", short: "Stelvio Pass", country: "Italy", lat: 46.5287, lon: 10.4531 },
   { match: "uummannaq", id: "uummannaq-greenland", name: "Uummannaq, Greenland", short: "Uummannaq", country: "Greenland", lat: 70.6747, lon: -52.1264 },
 ];
 
