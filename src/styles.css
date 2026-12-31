@@ -1597,3 +1597,23 @@ tbody tr:hover{background:var(--soft)}
 .sv-viewing{margin-bottom:16px;padding:12px 16px;border:2px solid #7fd6bb;border-radius:12px;background:#17443a;color:#d9fbef;font-size:15px}
 .sv-form.viewing .sv-next,.sv-form.viewing .sv-send{display:none}
 a.bq-chip{text-decoration:none;display:inline-block}
+/* beta sign-ups as a table; the charts in a grid under it */
+.bq-table-wrap{overflow-x:auto;margin:0 -18px -14px}
+.bq-table{width:100%;border-collapse:collapse;font-size:14.5px}
+.bq-table th{position:sticky;top:0;padding:10px 12px;text-align:left;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);white-space:nowrap;border-bottom:1px solid var(--line);background:var(--fill)}
+.bq-table td{padding:10px 12px;vertical-align:middle;border-bottom:1px solid var(--line)}
+.bq-table th:first-child,.bq-table td:first-child{padding-left:18px}
+.bq-table th:last-child,.bq-table td:last-child{padding-right:18px}
+.bq-table tbody tr:last-child td{border-bottom:0}
+.bq-table tbody tr:hover td{background:color-mix(in srgb,var(--fill) 55%,transparent)}
+.bq-table tr.off td{color:var(--dim)}
+.bq-table .nowrap{white-space:nowrap}
+.bq-table td a{color:var(--acc);overflow-wrap:anywhere}
+.bq-table .bq-chip{white-space:nowrap}
+.bq-acts{white-space:nowrap;text-align:right}
+.bq-acts>*+*{margin-left:14px}
+a.bq-link{text-decoration:none}
+.bq-dash{color:var(--dim)}
+.dash-charts{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;align-items:start}
+.bq-table td:nth-child(2){white-space:nowrap}
+.bq-table td:nth-child(2) .bq-link{margin-left:8px}

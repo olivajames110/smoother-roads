@@ -109,6 +109,8 @@ function FullAnswers({ r, place, onClose }: { r: Signup; place: (id: string) => 
   );
 }
 
+const dash = <span className="bq-dash">—</span>;
+
 const labelOf = <T extends string>(list: { id: T; label: string }[], id: T) => list.find((o) => o.id === id)?.label ?? "";
 
 function SignIn({ onDone }: { onDone: () => Promise<boolean> }) {
@@ -273,7 +275,7 @@ export function BetaRequests() {
         <Stat label="Prefer one folder" value={lead1.pct + "%"} note={`${lead1.n} of ${answered} answers`} />
       </div>
 
-      <div className="dash-cols">
+      <div className="dash-stack">
         <section className="dash-card">
           <header className="dash-card-head">
             <h2>People</h2>
@@ -294,69 +296,78 @@ export function BetaRequests() {
           </header>
           {error && <p className="sv-err">{error}</p>}
           {shown.length === 0 && <p className="bq-empty">{rows.length ? "Nobody here." : "No sign-ups yet."}</p>}
-          {shown.map((r) => {
-            const facts = [
-              r.packaging && "Prefers: " + labelOf(PACKAGING, r.packaging),
-              r.interests.length > 0 && "Plans to use: " + r.interests.map((i) => labelOf(INTERESTS, i)).join(", "),
-              (r.activities ?? []).length > 0 && "Activities: " + r.activities.map((x) => labelOf([...ACTIVITIES, ...GPS_USES], x)).join(", "),
-              // rows from before 039_beta_signup_vehicles.sql have no vehicle answers
-              (r.vehicles_use ?? []).length > 0 && "Likely to drive: " + r.vehicles_use.map((v) => labelOf(VEHICLES, v)).join(", "),
-              (r.vehicles_top ?? []).length > 0 && "Most excited for: " + r.vehicles_top.map((v) => labelOf(VEHICLES, v)).join(", "),
-              (r.locations_explore ?? []).length > 0 && "Expects to explore: " + r.locations_explore.map(place).join(", "),
-              (r.locations_wish ?? []).length > 0 && "Wishes for: " + r.locations_wish.map(place).join(", "),
-              r.controls.length > 0 && "Drives with: " + r.controls.map((c) => labelOf(CONTROLS, c)).join(", "),
-              r.used_before && "Used Smoother Roads: " + labelOf(USED_BEFORE, r.used_before),
-              r.sim_time && "MSFS 2024: " + labelOf(SIM_TIMES, r.sim_time),
-            ].filter(Boolean) as string[];
-            return (
-              <article key={r.id} className={"bq-row" + (r.status === "sent" ? " off" : "")}>
-                <div className="bq-meta">
-                  <strong>{r.name}</strong>
-                  <a href={"mailto:" + r.email}>{r.email}</a>
-                  <button className="bq-link" onClick={() => copy(r.id, r.email)}>
-                    {copied === r.id ? "Copied" : "Copy"}
-                  </button>
-                  <span className="bq-when">{ago(new Date(r.created_at).getTime())}</span>
-                  <span className="bq-grow" />
-                  <button className="bq-chip" onClick={() => setFull(r.id)}>
-                    View full answers
-                  </button>
-                  <a className="bq-chip" href={`${base}beta?view=${r.id}${BETA_DEMO ? "&demo" : ""}`} target="_blank" rel="noreferrer">
-                    View in form
-                  </a>
-                  <button className={"bq-chip" + (r.status === "new" ? " go" : "")} onClick={() => run(setSignupStatus(r.id, r.status === "new" ? "sent" : "new"))}>
-                    {r.status === "new" ? "Mark sent" : "Sent · undo"}
-                  </button>
-                  <button
-                    className="bq-link del"
-                    onClick={() => {
-                      if (confirm(`Delete the sign-up of ${r.name}?`)) run(deleteSignup(r.id));
-                    }}
-                  >
-                    Delete
-                  </button>
-                </div>
-                {facts.length > 0 && (
-                  <ul className="bq-facts">
-                    {facts.map((f) => (
-                      <li key={f}>{f}</li>
-                    ))}
-                  </ul>
-                )}
-                {r.packaging_why && <p>Why: {r.packaging_why}</p>}
-                {r.gps_other && <p>Street GPS, other use: {r.gps_other}</p>}
-                {r.vehicles_wish && <p>Other vehicles: {r.vehicles_wish}</p>}
-                {r.locations_own && <p>Their own places: {r.locations_own}</p>}
-                {r.locations_wish_other && <p>Other locations: {r.locations_wish_other}</p>}
-                {r.note && <p>{r.note}</p>}
-              </article>
-            );
-          })}
+          {shown.length > 0 && (
+            <div className="bq-table-wrap">
+              <table className="bq-table">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Signed Up</th>
+                    <th>Prefers</th>
+                    <th>Plans To Use</th>
+                    <th>Most Excited For</th>
+                    <th>Drives With</th>
+                    <th>Status</th>
+                    <th aria-label="Actions" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {shown.map((r) => (
+                    <tr key={r.id} className={r.status === "sent" ? "off" : ""}>
+                      <td>
+                        <strong>{r.name}</strong>
+                      </td>
+                      <td>
+                        <a href={"mailto:" + r.email}>{r.email}</a>{" "}
+                        <button className="bq-link" onClick={() => copy(r.id, r.email)}>
+                          {copied === r.id ? "Copied" : "Copy"}
+                        </button>
+                      </td>
+                      <td className="nowrap" title={new Date(r.created_at).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}>
+                        {ago(new Date(r.created_at).getTime())}
+                      </td>
+                      <td className="nowrap">{r.packaging ? labelOf(PACKAGING, r.packaging) : dash}</td>
+                      <td>{r.interests.length ? r.interests.map((i) => labelOf(INTERESTS, i).replace(" (smoothed roads)", "")).join(", ") : dash}</td>
+                      {/* rows from before 039_beta_signup_vehicles.sql have no vehicle answers */}
+                      <td>{(r.vehicles_top ?? []).length ? r.vehicles_top.map((v) => labelOf(VEHICLES, v)).join(", ") : dash}</td>
+                      <td>{r.controls.length ? r.controls.map((c) => labelOf(CONTROLS, c)).join(", ") : dash}</td>
+                      <td>
+                        <button
+                          className={"bq-chip" + (r.status === "new" ? " go" : "")}
+                          title={r.status === "new" ? "Mark as sent once you have emailed the beta" : "Put back to waiting"}
+                          onClick={() => run(setSignupStatus(r.id, r.status === "new" ? "sent" : "new"))}
+                        >
+                          {r.status === "new" ? "Mark sent" : "Sent · undo"}
+                        </button>
+                      </td>
+                      <td className="bq-acts">
+                        <button className="bq-link" onClick={() => setFull(r.id)}>
+                          Full answers
+                        </button>
+                        <a className="bq-link" href={`${base}beta?view=${r.id}${BETA_DEMO ? "&demo" : ""}`} target="_blank" rel="noreferrer">
+                          In form
+                        </a>
+                        <button
+                          className="bq-link del"
+                          onClick={() => {
+                            if (confirm(`Delete the sign-up of ${r.name}?`)) run(deleteSignup(r.id));
+                          }}
+                        >
+                          Delete
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </section>
 
         {full && rows.some((r) => r.id === full) && <FullAnswers r={rows.find((r) => r.id === full)!} place={place} onClose={() => setFull("")} />}
 
-        <div className="dash-stack">
+        <div className="dash-charts">
           {charts.map((c) => (
             <section key={c.title} className="dash-card">
               <header className="dash-card-head">
