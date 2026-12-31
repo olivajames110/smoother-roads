@@ -180,7 +180,10 @@ export function loadBetaPlaces() {
       const [lat, lon] = centerOf(a.shape);
       const name = a.name.toLowerCase();
       // "Edmonton, AB (south)" keeps its bracket: there are two Edmontons
-      const short = a.name.split(",")[0] + (/\(.+\)/.test(a.name) ? " " + a.name.match(/\(.+\)/)![0] : "");
+      const first = a.name.split(",")[0];
+      const bracket = a.name.match(/\(.+\)/)?.[0];
+      // a road number in the name ("Amalfi Coast Highway (SS163)") is dropped; any other bracket is added once
+      const short = name.includes("amalfi") ? "Amalfi Coast" : first + (bracket && !first.includes(bracket) ? " " + bracket : "");
       if (seen.has(plain(short))) continue;
       seen.add(plain(short));
       (IN_BETA.some((k) => name.includes(k)) ? beta : wish).push({ id: a.id, name: a.name, short, country: a.country || "Other", lat, lon });
