@@ -328,9 +328,9 @@ function Lightbox({ shots, at, onAt }: { shots: Shot[]; at: number; onAt: (i: nu
 /** The same street before and after, one over the other: drag the handle (or use the arrow keys) to wipe between them. */
 // The before / after examples on the "Improved Terrain & Cities" card, clicked through with the arrows
 const COMPARE = [
+  { before: baRoadBefore, after: baRoadAfter, what: "A two-lane road" },
   { before: baHighwayBefore, after: baHighwayAfter, what: "A highway" },
   { before: baJunctionBefore, after: baJunctionAfter, what: "A junction by an airfield" },
-  { before: baRoadBefore, after: baRoadAfter, what: "A two-lane road" },
   { before: locBefore, after: locAfter, what: "A residential street" },
   { before: baAerialBefore, after: baAerialAfter, what: "A neighborhood from above" },
   { before: baYardBefore, after: baYardAfter, what: "A side street" },
