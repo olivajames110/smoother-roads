@@ -78,7 +78,16 @@ export async function sendSignup(form: SignupForm): Promise<"ok" | "again"> {
   throw new Error("That didn't go through. Please check your answers and try again.");
 }
 
+// Local dev only (?demo, like the home page's sample data): sample sign-ups, so the admin list can be seen without signing in
+export const BETA_DEMO = import.meta.env.DEV && new URLSearchParams(location.search).has("demo");
+const DEMO_ROWS: Signup[] = [
+  { id: "1", name: "RallyFan88", email: "rallyfan88@example.com", sim_time: "over-6-months", controls: ["wheel"], used_before: "locations-gps", packaging: "three", packaging_why: "I only want the vehicles and the GPS, my drive is nearly full.", interests: ["vehicles", "gps"], note: "", status: "new", created_at: new Date(Date.now() - 36e5).toISOString() },
+  { id: "2", name: "Mika", email: "mika@example.com", sim_time: "1-6-months", controls: ["controller", "keyboard"], used_before: "no", packaging: "one", packaging_why: "", interests: ["locations"], note: "Looking forward to Tokyo at night.", status: "new", created_at: new Date(Date.now() - 2 * 864e5).toISOString() },
+  { id: "3", name: "Dan", email: "dan@example.com", sim_time: "", controls: [], used_before: "locations", packaging: "one", packaging_why: "", interests: [], note: "", status: "sent", created_at: new Date(Date.now() - 5 * 864e5).toISOString() },
+];
+
 export async function fetchSignups() {
+  if (BETA_DEMO) return DEMO_ROWS;
   const { data, error } = await sb.from("beta_signups").select("*").order("created_at", { ascending: false }).limit(2000);
   if (error) throw error;
   return (data ?? []) as Signup[];

@@ -2,6 +2,7 @@ import L from "leaflet";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { amAdmin, signIn, signOut } from "../lib/comments";
 import { ago } from "../lib/format";
+import { AdminNav } from "./AdminNav";
 import {
   deleteReport,
   fetchReports,
@@ -194,11 +195,10 @@ export function Reports() {
   if (!ready) return <div className="admin">Loading…</div>;
   if (!admin) return <SignIn onDone={refresh} />;
 
-  const base = import.meta.env.BASE_URL;
-
   return (
     <div className="rp">
       <aside className="rp-side">
+        <AdminNav current="reports" className="admin-nav-side" onSignOut={() => run(signOut())} />
         <header className="rp-head">
           <div className="rp-title">
             <h1>Smoothing requests</h1>
@@ -206,10 +206,7 @@ export function Reports() {
           </div>
           <p className="rp-lead">Spots drivers sent from the Street GPS. They see the status you set here.</p>
           <nav className="rp-nav">
-            <a href={base}>View site</a>
-            <a href={base + "?admin"}>Admin page</a>
             <button onClick={() => run(Promise.resolve())}>Refresh</button>
-            <button onClick={() => run(signOut())}>Sign out</button>
           </nav>
         </header>
 

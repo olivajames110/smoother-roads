@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { AdminNav } from "./AdminNav";
 import {
   accessToken,
   addComment,
@@ -132,17 +133,9 @@ export function Admin() {
 
   return (
     <div className="admin">
+      <AdminNav current="admin" className="admin-nav-top" onSignOut={() => run(signOut())} />
       <div className="admin-top">
         <h1>Admin</h1>
-        <a className="link" href={import.meta.env.BASE_URL}>
-          View site
-        </a>
-        <a className="link" href={import.meta.env.BASE_URL + "reports"}>
-          Smoothing requests
-        </a>
-        <button className="btn sm" onClick={() => run(signOut())}>
-          Sign out
-        </button>
       </div>
       {error && <p className="admin-err">{error}</p>}
 

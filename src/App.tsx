@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
-import { countNewSignups } from "./lib/beta";
+import { useEffect } from "react";
 import { signOut } from "./lib/comments";
 import { CONFIG } from "./lib/config";
+import { AdminNav } from "./components/AdminNav";
 import { AreaPage } from "./components/AreaPage";
 import { Icon } from "./components/Icon";
 import { Leaderboard } from "./components/Leaderboard";
@@ -31,21 +31,6 @@ export function App() {
   const full = useStore((s) => s.full && s.panel === "detail" && !!s.selectedId);
   const votePage = useStore((s) => s.votePage);
   const boardsPage = useStore((s) => s.boardsPage);
-  // admin: how many people are waiting for the beta (the dev bar shows it)
-  const [betaWaiting, setBetaWaiting] = useState(0);
-
-  useEffect(() => {
-    if (!admin) return;
-    let live = true;
-    const load = () => countNewSignups().then((n) => live && setBetaWaiting(n));
-    load();
-    const t = setInterval(load, 5 * 60 * 1000);
-    return () => {
-      live = false;
-      clearInterval(t);
-    };
-  }, [admin]);
-
   useEffect(() => {
     const { init } = useStore.getState();
     // Add ?demo to the local dev URL for sample data. It never ships in the production build.
@@ -139,15 +124,9 @@ export function App() {
                 <Icon d='<path d="M12 5v14M5 12h14"/>' size={16} weight={2.6} />
               </button>
               {admin && (
-                <div className="dev-bar dev-float">
-                  <span className="dev">DEV</span>
-                  <span className="grow">Signed in as the dev</span>
+                <AdminNav current="site" className="dev-float" onSignOut={() => adminAction(signOut, "Signed out")}>
                   <button onClick={() => patch({ visitsOpen: true })}>Visitors</button>
-                  <a href={import.meta.env.BASE_URL + "?admin"}>Admin page</a>
-                  <a href={import.meta.env.BASE_URL + "reports"}>Smoothing requests</a>
-                  <a href={import.meta.env.BASE_URL + "beta-requests"}>Beta sign-ups{betaWaiting > 0 && <b className="dev-count">{betaWaiting}</b>}</a>
-                  <button onClick={() => adminAction(signOut, "Signed out")}>Sign out</button>
-                </div>
+                </AdminNav>
               )}
               {CONFIG.leaderboard && <Leaderboard />}
             </div>

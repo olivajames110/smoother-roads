@@ -1,5 +1,4 @@
-import { useState, type ReactNode } from "react";
-import logoFull from "../assets/logo-full.png";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   CONTROLS,
   EMAIL_OK,
@@ -23,59 +22,82 @@ const EMPTY: SignupForm = {
   note: "",
 };
 
-function Question({ n, title, hint, children }: { n: number; title: string; hint?: string; children: ReactNode }) {
+/** The two beta pages share the look of the beta survey: its fonts are loaded only on these pages. */
+export function useSurveyFonts() {
+  useEffect(() => {
+    const id = "sv-fonts";
+    if (document.getElementById(id)) return;
+    const link = document.createElement("link");
+    link.id = id;
+    link.rel = "stylesheet";
+    link.href = "https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&display=swap";
+    document.head.appendChild(link);
+  }, []);
+}
+
+function Part({ n, title, lead, children }: { n: number; title: string; lead?: string; children: ReactNode }) {
   return (
-    <fieldset className="bs-q">
+    <section className="sv-part">
+      <header>
+        <div className="sv-pn">Part {n}</div>
+        <h2>{title}</h2>
+        {lead && <p>{lead}</p>}
+      </header>
+      {children}
+    </section>
+  );
+}
+
+function Question({ n, title, tag, hint, children }: { n: number; title: string; tag: string; hint?: string; children: ReactNode }) {
+  return (
+    <fieldset className="sv-q">
       <legend>
-        <span className="bs-n">{n}</span>
-        {title}
-        {hint && <span className="bs-hint">{hint}</span>}
+        <span className="sv-qn">{n}</span>
+        <span className="sv-qt">{title}</span>
+        <span className="sv-tag">{tag}</span>
       </legend>
+      {hint && <p className="sv-hint">{hint}</p>}
       {children}
     </fieldset>
   );
 }
 
-/** One row of choices; a click on the chosen one of a "choose one" question clears it. */
+/** The survey's answer rows: a real radio or checkbox in a bordered row. */
 function Choices<T extends string>({
+  name,
   options,
   value,
   onChange,
-  column,
 }: {
+  name: string;
   options: { id: T; label: string; hint?: string }[];
   value: T | T[];
   onChange: (id: T) => void;
-  column?: boolean;
 }) {
   const many = Array.isArray(value);
   return (
-    <div className={"bs-opts" + (column ? " col" : "")} role={many ? "group" : "radiogroup"}>
-      {options.map((o) => {
-        const on = many ? value.includes(o.id) : value === o.id;
-        return (
-          <button
-            key={o.id}
-            type="button"
-            role={many ? "checkbox" : "radio"}
-            aria-checked={on}
-            className={"bs-opt" + (on ? " on" : "")}
-            onClick={() => onChange(o.id)}
-          >
-            <i className={many ? "box" : "dot"} />
-            <span>
-              {o.label}
-              {o.hint && <small>{o.hint}</small>}
-            </span>
-          </button>
-        );
-      })}
+    <div className="sv-opts">
+      {options.map((o) => (
+        <label key={o.id} className="sv-opt">
+          <input
+            type={many ? "checkbox" : "radio"}
+            name={name}
+            checked={many ? value.includes(o.id) : value === o.id}
+            onChange={() => onChange(o.id)}
+          />
+          <span>
+            {o.label}
+            {o.hint && <small>{o.hint}</small>}
+          </span>
+        </label>
+      ))}
     </div>
   );
 }
 
 /** /smoother-roads/beta: sign up for the beta. The dev gets the answers and emails the download. */
 export function BetaSignup() {
+  useSurveyFonts();
   const [form, setForm] = useState<SignupForm>(EMPTY);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -83,8 +105,6 @@ export function BetaSignup() {
   const [tried, setTried] = useState(false);
 
   const set = (p: Partial<SignupForm>) => setForm((f) => ({ ...f, ...p }));
-  const one = <K extends "sim_time" | "used_before" | "packaging">(k: K, id: SignupForm[K]) =>
-    set({ [k]: form[k] === id ? "" : id } as Partial<SignupForm>);
   const any = <K extends "controls" | "interests">(k: K, id: SignupForm[K][number]) => {
     const list = form[k] as string[];
     set({ [k]: list.includes(id) ? list.filter((x) => x !== id) : [...list, id] } as Partial<SignupForm>);
@@ -96,123 +116,125 @@ export function BetaSignup() {
 
   const submit = () => {
     setTried(true);
-    if (!nameOk || !emailOk || busy) return;
+    if (!nameOk || !emailOk) {
+      document.querySelector(".sv")?.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    if (busy) return;
     setError("");
     setBusy(true);
     sendSignup(form)
-      .then(setDone)
+      .then((r) => {
+        setDone(r);
+        document.querySelector(".sv")?.scrollTo({ top: 0 });
+      })
       .catch((e: Error) => setError(e.message || "That didn't go through. Please try again."))
       .finally(() => setBusy(false));
   };
 
   return (
-    <div className="bs">
-      <div className="bs-page">
-        <a className="bs-logo" href={base} title="Smoother Roads: coverage map">
-          <img src={logoFull} alt="Smoother Roads" />
-        </a>
+    <div className="sv">
+      <main className="sv-wrap">
+        <div className="sv-top">
+          <a className="sv-home" href={base}>
+            Smoother Roads
+          </a>
+          <h1>{done ? (done === "ok" ? "You're on the list" : "You're already on the list") : "Smoother Roads beta sign-up"}</h1>
+          {done ? (
+            <>
+              <p>
+                {done === "ok"
+                  ? "Thank you for signing up. I'll email the beta download to "
+                  : "This email address was signed up before. The beta download goes to "}
+                <b>{form.email.trim()}</b>.
+              </p>
+              <div className="sv-box">
+                <h2>What happens next</h2>
+                <p>The email comes from me personally, so it can take a little while. Check your spam folder too.</p>
+              </div>
+              <div className="sv-send">
+                <a className="sv-btn" href={base}>
+                  See where you can drive
+                </a>
+              </div>
+            </>
+          ) : (
+            <>
+              <p>
+                The beta has what is coming in 1.0.0: the new free vehicles, Street GPS and the locations, in one download. Sign up and
+                I'll email you the download.
+              </p>
+              <div className="sv-box">
+                <h2>Only your name and email are needed.</h2>
+                <p>The other questions are optional. They help me decide how to package the release.</p>
+              </div>
+            </>
+          )}
+        </div>
 
-        {done ? (
-          <section className="bs-card bs-done">
-            <h1>{done === "ok" ? "You're on the list" : "You're already on the list"}</h1>
-            <p>
-              {done === "ok"
-                ? "Thank you for signing up. I'll email the beta download to "
-                : "This email address was signed up before. The beta download goes to "}
-              <strong>{form.email.trim()}</strong>.
-            </p>
-            <p className="bs-mut">The email comes from me personally, so it can take a little while. Check your spam folder too.</p>
-            <a className="btn" href={base}>
-              See where you can drive
-            </a>
-          </section>
-        ) : (
+        {!done && (
           <form
-            className="bs-card"
+            className="sv-form"
             noValidate
             onSubmit={(e) => {
               e.preventDefault();
               submit();
             }}
           >
-            <header className="bs-head">
-              <span className="bs-tag">Beta</span>
-              <h1>Try the Smoother Roads beta</h1>
-              <p>
-                The beta has what is coming in 1.0.0: the new free vehicles, Street GPS and the locations, in one download. Sign up and
-                I'll email you the download.
-              </p>
-            </header>
+            <Part n={1} title="About you">
+              <Question n={1} title="Your name or handle" tag="Required">
+                <input type="text" maxLength={60} autoComplete="nickname" value={form.name} onChange={(e) => set({ name: e.target.value })} />
+                {tried && !nameOk && <p className="sv-err">Please enter a name or handle.</p>}
+              </Question>
+              <Question n={2} title="Your email" tag="Required" hint="Only used to send you the beta. It is never shown on the site or shared.">
+                <input
+                  type="text"
+                  inputMode="email"
+                  maxLength={200}
+                  autoComplete="email"
+                  placeholder="name@example.com"
+                  value={form.email}
+                  onChange={(e) => set({ email: e.target.value })}
+                />
+                {tried && !emailOk && <p className="sv-err">Please enter a valid email address. The download is sent there.</p>}
+              </Question>
+              <Question n={3} title="What do you drive with?" tag="Choose any">
+                <Choices name="controls" options={CONTROLS} value={form.controls} onChange={(id) => any("controls", id)} />
+              </Question>
+              <Question n={4} title="Have you used Smoother Roads before?" tag="Choose one">
+                <Choices name="used_before" options={USED_BEFORE} value={form.used_before} onChange={(id) => set({ used_before: id })} />
+              </Question>
+              <Question n={5} title="How long have you used Microsoft Flight Simulator 2024?" tag="Choose one">
+                <Choices name="sim_time" options={SIM_TIMES} value={form.sim_time} onChange={(id) => set({ sim_time: id })} />
+              </Question>
+            </Part>
 
-            <Question n={1} title="Your name or handle">
-              <input
-                className={"input" + (tried && !nameOk ? " bad" : "")}
-                maxLength={60}
-                autoComplete="nickname"
-                value={form.name}
-                onChange={(e) => set({ name: e.target.value })}
-              />
-              {tried && !nameOk && <p className="bs-err">Please enter a name or handle.</p>}
-            </Question>
+            <Part n={2} title="How the mod should be offered" lead="1.0.0 will have locations, Street GPS and vehicles. I haven't decided how to package them.">
+              <Question n={6} title="Which would you prefer?" tag="Choose one">
+                <Choices name="packaging" options={PACKAGING} value={form.packaging} onChange={(id) => set({ packaging: id })} />
+              </Question>
+              <Question n={7} title="Why that one?" tag="Free text">
+                <textarea rows={3} maxLength={500} value={form.packaging_why} onChange={(e) => set({ packaging_why: e.target.value })} />
+              </Question>
+              <Question n={8} title="What are you most interested in?" tag="Choose any">
+                <Choices name="interests" options={INTERESTS} value={form.interests} onChange={(id) => any("interests", id)} />
+              </Question>
+              <Question n={9} title="Anything else?" tag="Free text">
+                <textarea rows={3} maxLength={1000} value={form.note} onChange={(e) => set({ note: e.target.value })} />
+              </Question>
+            </Part>
 
-            <Question n={2} title="Your email">
-              <input
-                className={"input" + (tried && !emailOk ? " bad" : "")}
-                type="email"
-                maxLength={200}
-                autoComplete="email"
-                placeholder="name@example.com"
-                value={form.email}
-                onChange={(e) => set({ email: e.target.value })}
-              />
-              {tried && !emailOk ? (
-                <p className="bs-err">Please enter a valid email address. The download is sent there.</p>
-              ) : (
-                <p className="bs-note">Only used to send you the beta. It is never shown on the site or shared.</p>
-              )}
-            </Question>
-
-            <Question n={3} title="How should the mod be offered?" hint="Choose one">
-              <Choices column options={PACKAGING} value={form.packaging} onChange={(id) => one("packaging", id)} />
-              <textarea
-                className="bs-why"
-                maxLength={500}
-                placeholder="Why that one? (optional)"
-                value={form.packaging_why}
-                onChange={(e) => set({ packaging_why: e.target.value })}
-              />
-            </Question>
-
-            <Question n={4} title="What are you most interested in?" hint="Choose any">
-              <Choices options={INTERESTS} value={form.interests} onChange={(id) => any("interests", id)} />
-            </Question>
-
-            <Question n={5} title="What do you drive with?" hint="Choose any">
-              <Choices options={CONTROLS} value={form.controls} onChange={(id) => any("controls", id)} />
-            </Question>
-
-            <Question n={6} title="Have you used Smoother Roads before?" hint="Choose one">
-              <Choices options={USED_BEFORE} value={form.used_before} onChange={(id) => one("used_before", id)} />
-            </Question>
-
-            <Question n={7} title="How long have you used Microsoft Flight Simulator 2024?" hint="Choose one">
-              <Choices options={SIM_TIMES} value={form.sim_time} onChange={(id) => one("sim_time", id)} />
-            </Question>
-
-            <Question n={8} title="Anything else?" hint="Optional">
-              <textarea maxLength={1000} value={form.note} onChange={(e) => set({ note: e.target.value })} />
-            </Question>
-
-            <footer className="bs-foot">
-              {error && <p className="bs-err">{error}</p>}
-              <button className="btn cyan block" disabled={busy}>
+            <div className="sv-send">
+              <button className="sv-btn" disabled={busy}>
                 {busy ? "Sending…" : "Sign up for the beta"}
               </button>
-              <p className="bs-note">Only your name and email are required.</p>
-            </footer>
+              <p className={error || (tried && (!nameOk || !emailOk)) ? "sv-err" : ""}>
+                {error || (tried && (!nameOk || !emailOk) ? "Please fill in your name and a valid email first." : "I'll email the download to the address above.")}
+              </p>
+            </div>
           </form>
         )}
-      </div>
+      </main>
     </div>
   );
 }
