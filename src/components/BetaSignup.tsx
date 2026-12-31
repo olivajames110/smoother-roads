@@ -630,7 +630,7 @@ export function BetaSignup() {
           ) : (
             <div className="sv-head">
               <div>
-                <h1>Smoother Roads: Request Beta Access</h1>
+                <h1>Smoother Roads Beta: Version 1.0.0</h1>
                 <p>
                   Request access to show interest, and I'll email you everything below once the beta is ready.
                 </p>
