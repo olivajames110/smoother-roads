@@ -4,6 +4,12 @@ import goKart from "../assets/beta/honda-odyssey.jpg";
 import rallyCar from "../assets/beta/subaru-wrx.jpg";
 import roadster from "../assets/beta/ducati-scrambler.jpg";
 import sportBike from "../assets/beta/ducati-panigale.jpg";
+import atcLarge from "../assets/beta/honda-atc250es-big-red-large.jpg";
+import atvLarge from "../assets/beta/yamaha-bear-tracker-250-large.jpg";
+import goKartLarge from "../assets/beta/honda-odyssey-large.jpg";
+import rallyCarLarge from "../assets/beta/subaru-wrx-large.jpg";
+import roadsterLarge from "../assets/beta/ducati-scrambler-large.jpg";
+import sportBikeLarge from "../assets/beta/ducati-panigale-large.jpg";
 import { loadAreas } from "./data";
 import { centerOf } from "./geo";
 import { ensureVisitor, sb } from "./supabase";
@@ -101,13 +107,13 @@ export const INTERESTS: { id: Interest; label: string }[] = [
 ];
 
 // The vehicles of the pack: the type is the label, the real model goes under it (pictures: SmootherRoadsVehicles/images/thumbnails)
-export const VEHICLES: { id: Vehicle; label: string; model: string; image: string }[] = [
-  { id: "sport-bike", label: "Sport bike", model: "Ducati Panigale", image: sportBike },
-  { id: "roadster", label: "Roadster", model: "Ducati Scrambler", image: roadster },
-  { id: "rally-car", label: "Rally car", model: "2015 Subaru WRX", image: rallyCar },
-  { id: "atv", label: "4-Wheel ATV", model: "2004 Yamaha Bear Tracker 250", image: atv },
-  { id: "atc", label: "3-Wheel ATC", model: "1985 Honda ATC 250ES Big Red", image: atc },
-  { id: "go-kart", label: "Go-kart", model: "1984 Honda Odyssey", image: goKart },
+export const VEHICLES: { id: Vehicle; label: string; model: string; image: string; large: string }[] = [
+  { id: "sport-bike", label: "Sport bike", model: "Ducati Panigale", image: sportBike, large: sportBikeLarge },
+  { id: "roadster", label: "Roadster", model: "Ducati Scrambler", image: roadster, large: roadsterLarge },
+  { id: "rally-car", label: "Rally car", model: "2015 Subaru WRX", image: rallyCar, large: rallyCarLarge },
+  { id: "atv", label: "4-Wheel ATV", model: "2004 Yamaha Bear Tracker 250", image: atv, large: atvLarge },
+  { id: "atc", label: "3-Wheel ATC", model: "1985 Honda ATC 250ES Big Red", image: atc, large: atcLarge },
+  { id: "go-kart", label: "Go-kart", model: "1984 Honda Odyssey", image: goKart, large: goKartLarge },
 ];
 export const TOP_VEHICLES = 3;
 

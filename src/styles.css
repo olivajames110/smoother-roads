@@ -1535,3 +1535,20 @@ tbody tr:hover{background:var(--soft)}
 @media (max-width:760px){ .sv-get-pics{order:2} }
 /* one picture (a screenshot): shown whole, not cropped to the card shape */
 .sv-get-pics:not(.many):not(.sv-get-missing) img{aspect-ratio:auto}
+
+/* "what you'll get" pictures are buttons that open the picture large */
+.sv-get-pic{all:unset;display:block;position:relative;cursor:zoom-in;overflow:hidden;box-sizing:border-box}
+.sv-get-pic img{transition:transform .25s ease}
+.sv-get-pic:hover img{transform:scale(1.04)}
+.sv-get-pic:focus-visible{outline:2px solid #7fd6bb;outline-offset:-2px}
+.sv-get-pic>span{position:absolute;left:8px;bottom:8px;padding:2px 9px;border-radius:999px;background:rgba(8,12,11,.78);color:#e9efed;font-size:12.5px;font-weight:600}
+.sv-light{position:fixed;inset:0;z-index:5000;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;padding:24px;background:rgba(5,8,7,.9);font-family:Figtree,system-ui,sans-serif;cursor:zoom-out}
+.sv-light figure{margin:0;justify-self:center;max-width:100%;cursor:default}
+.sv-light img{display:block;max-width:100%;max-height:calc(100vh - 110px);border-radius:10px;margin:0 auto}
+.sv-light figcaption{display:flex;justify-content:space-between;gap:16px;margin-top:10px;color:#e9efed;font-size:15px}
+.sv-light figcaption span{color:#9aa8a4}
+.sv-light button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#262e2b;color:#e9efed;font-size:28px;line-height:1}
+.sv-light button:hover{background:#17443a;color:#d9fbef}
+.sv-light button:focus-visible{outline:2px solid #7fd6bb}
+.sv-light .sv-light-x{position:absolute;top:16px;right:16px}
+@media (max-width:760px){ .sv-light{padding:10px;gap:4px} .sv-light button{width:38px;height:38px;font-size:22px} }

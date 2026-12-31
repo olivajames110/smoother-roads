@@ -224,44 +224,114 @@ function VehiclePick({ name, value, onChange, max }: { name: string; value: Vehi
 }
 
 /** Top of the form: what is in the beta, with pictures. A part without a picture yet shows where one goes (local dev only). */
+interface Shot {
+  thumb: string;
+  full: string;
+  caption: string;
+}
+
+/** A picture opened large over the page: arrows (or the arrow keys) step through all of them, Esc or a click outside closes */
+function Lightbox({ shots, at, onAt }: { shots: Shot[]; at: number; onAt: (i: number | null) => void }) {
+  const shot = shots[at];
+  const step = (d: number) => onAt((at + d + shots.length) % shots.length);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onAt(null);
+      else if (e.key === "ArrowRight") step(1);
+      else if (e.key === "ArrowLeft") step(-1);
+    };
+    window.addEventListener("keydown", key);
+    const was = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", key);
+      document.body.style.overflow = was;
+    };
+  });
+  return (
+    <div className="sv-vars sv-light" role="dialog" aria-modal="true" aria-label={shot.caption} onClick={() => onAt(null)}>
+      <button type="button" className="sv-light-x" aria-label="Close" autoFocus onClick={() => onAt(null)}>
+        ×
+      </button>
+      <button
+        type="button"
+        className="sv-light-nav prev"
+        aria-label="Previous picture"
+        onClick={(e) => {
+          e.stopPropagation();
+          step(-1);
+        }}
+      >
+        ‹
+      </button>
+      <figure onClick={(e) => e.stopPropagation()}>
+        <img key={shot.full} src={shot.full} alt={shot.caption} />
+        <figcaption>
+          <strong>{shot.caption}</strong>
+          <span>
+            {at + 1} of {shots.length}
+          </span>
+        </figcaption>
+      </figure>
+      <button
+        type="button"
+        className="sv-light-nav next"
+        aria-label="Next picture"
+        onClick={(e) => {
+          e.stopPropagation();
+          step(1);
+        }}
+      >
+        ›
+      </button>
+    </div>
+  );
+}
+
 function WhatYouGet() {
-  const parts: { title: string; text: string; images: string[]; missing?: string }[] = [
+  const parts: { title: string; text: string; shots: Shot[] }[] = [
     {
       title: "Free Sport Vehicles",
       text: "Six drivable vehicles built for these roads: a sport bike, a roadster, a rally car, a quad, a three-wheeler and a go-kart, each with its own handling, sound and dash.",
-      images: VEHICLES.map((v) => v.image),
+      shots: VEHICLES.map((v) => ({ thumb: v.image, full: v.large, caption: `${v.label}: ${v.model}` })),
     },
     {
       title: "Street GPS",
       text: "A satnav in a window on the toolbar: turn-by-turn directions on a live map, places and hand-picked routes in every location, and one-click teleport.",
-      images: [streetGps],
+      shots: [{ thumb: streetGps, full: streetGps, caption: "Street GPS" }],
     },
     {
       title: "Locations",
       text: "Cities, towns and mountain roads where the broken scanned streets are replaced with a smooth, drivable surface. Buildings stay as they are.",
-      images: [beforeAfter],
+      shots: [{ thumb: beforeAfter, full: beforeAfter, caption: "Locations: the same street before and after" }],
     },
   ];
+  const all = parts.flatMap((p) => p.shots);
+  // local dev only: ?shot=3 opens that picture straight away, for screenshots
+  const [open, setOpen] = useState<number | null>(() => {
+    const s = import.meta.env.DEV ? new URLSearchParams(location.search).get("shot") : null;
+    return s == null ? null : Number(s);
+  });
   return (
-    <section className="sv-get" aria-label="What you get">
-      <h2>What you get</h2>
+    <section className="sv-get" aria-label="What you'll get in this mod">
+      <h2>In This Mod, This Is What You'll Get</h2>
       {parts.map((p) => (
         <article key={p.title} className="sv-get-item">
-          {p.images.length > 0 ? (
-            <div className={"sv-get-pics" + (p.images.length > 1 ? " many" : "")}>
-              {p.images.map((src) => (
-                <img key={src} src={src} alt="" loading="lazy" />
-              ))}
-            </div>
-          ) : (
-            import.meta.env.DEV && <div className="sv-get-pics sv-get-missing">{p.missing}: not supplied yet (this box shows in local dev only)</div>
-          )}
+          <div className={"sv-get-pics" + (p.shots.length > 1 ? " many" : "")}>
+            {p.shots.map((s) => (
+              <button key={s.thumb} type="button" className="sv-get-pic" aria-label={`Enlarge: ${s.caption}`} onClick={() => setOpen(all.indexOf(s))}>
+                <img src={s.thumb} alt="" loading="lazy" />
+                {p.shots.length > 1 && <span>{s.caption.split(":")[0]}</span>}
+              </button>
+            ))}
+          </div>
           <div>
             <h3>{p.title}</h3>
             <p>{p.text}</p>
           </div>
         </article>
       ))}
+      {open != null && <Lightbox shots={all} at={open} onAt={setOpen} />}
     </section>
   );
 }
@@ -390,8 +460,8 @@ export function BetaSignup() {
           ) : (
             <>
               <p>
-                The beta has what is coming in 1.0.0: the new free vehicles, Street GPS and the locations, in one download. Sign up and
-                I'll email you the download.
+                The beta is an early copy of Smoother Roads 1.0.0. One download gives you everything below: the new free vehicles, Street GPS
+                and the locations. Sign up and I'll email it to you. Click any picture to see it larger.
               </p>
               <WhatYouGet />
               <div className="sv-box">
