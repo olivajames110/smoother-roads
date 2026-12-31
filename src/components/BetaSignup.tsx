@@ -630,9 +630,9 @@ export function BetaSignup() {
           ) : (
             <div className="sv-head">
               <div>
-                <h1>Smoother Roads Beta Sign-Up</h1>
+                <h1>Smoother Roads: Request Beta Access</h1>
                 <p>
-                  Sign up to show interest, and I'll email you everything below once the beta is ready.
+                  Request access to show interest, and I'll email you everything below once the beta is ready.
                 </p>
               </div>
               <div className="sv-cat-box">
@@ -644,8 +644,8 @@ export function BetaSignup() {
             <>
               <p>
                 {done === "ok"
-                  ? "Thank you for signing up. The beta isn't ready yet; when it is, I'll email the download to "
-                  : "This email address was signed up before. When the beta is ready, the download goes to "}
+                  ? "Thank you for your request. The beta isn't ready yet; when it is, I'll email the download to "
+                  : "This email address already requested access. When the beta is ready, the download goes to "}
                 <b>{form.email.trim()}</b>.
               </p>
               <div className="sv-box">
@@ -878,7 +878,7 @@ export function BetaSignup() {
 
             <div className="sv-send" hidden={!!viewId}>
               <button className="sv-btn" disabled={busy || !!viewId}>
-                {busy ? "Sending…" : "Sign up for the beta"}
+                {busy ? "Sending…" : "Request Beta Access"}
               </button>
               <p className={error || (tried && (!nameOk || !emailOk || !packOk)) ? "sv-err" : ""}>
                 {error ||
