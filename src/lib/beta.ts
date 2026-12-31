@@ -47,9 +47,19 @@ export const USED_BEFORE: { id: UsedBefore; label: string }[] = [
   { id: "locations-gps", label: "Yes, locations and Street GPS" },
 ];
 
-export const PACKAGING: { id: Packaging; label: string; hint: string }[] = [
-  { id: "three", label: "Three folders", hint: "Locations, Street GPS and vehicles each in their own folder. Install only the parts you want." },
-  { id: "one", label: "One folder", hint: "Locations, Street GPS and vehicles together in a single folder. One thing to copy." },
+// folders: what the player would see in the Community folder (drawn as a small folder tree on the form);
+// inside: what a folder holds, shown dimmed after its name
+export const PACKAGING: { id: Packaging; label: string; hint: string; folders?: { name: string; inside: string }[] }[] = [
+  { id: "three", label: "Three folders", hint: "Locations, Street GPS and vehicles each in their own folder. Install only the parts you want.",
+    folders: [
+      { name: "smoother-roads-locations", inside: "every location" },
+      { name: "smoother-roads-gps", inside: "Street GPS" },
+      { name: "smoother-roads-vehicles-sport", inside: "the vehicles" },
+    ],
+  },
+  { id: "one", label: "One folder", hint: "Locations, Street GPS and vehicles together in a single folder. One thing to copy.",
+    folders: [{ name: "smoother-roads", inside: "every location, Street GPS and the vehicles" }],
+  },
   { id: "no-preference", label: "No preference", hint: "" },
 ];
 

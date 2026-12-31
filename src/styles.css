@@ -1343,3 +1343,14 @@ tbody tr:hover{background:var(--soft)}
 .sv .admin-nav a{color:#cbd5e1}
 .sv .admin-nav a:hover{color:#fff}
 .sv .admin-nav a.on{color:#d9fbef}
+/* question "Which would you prefer?": each answer drawn as the folders it puts into Community */
+.sv-opt>span{flex:1;min-width:0}
+.sv-tree{display:flex;flex-direction:column;margin:10px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);font-size:14px}
+.sv-tree svg{flex:none}
+.sv-tree-root{display:flex;align-items:center;gap:8px;color:var(--dim);font-weight:600}
+.sv-tree-item{position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;margin-left:8px;padding:6px 0 0 22px;color:var(--acc)}
+.sv-tree-item::before{content:"";position:absolute;left:0;top:0;bottom:0;border-left:1px solid var(--line)}
+.sv-tree-item:last-child::before{bottom:calc(100% - 16px)}
+.sv-tree-item::after{content:"";position:absolute;left:0;top:16px;width:16px;border-top:1px solid var(--line)}
+.sv-tree-item code{font:600 13.5px ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--ink);overflow-wrap:anywhere}
+.sv-tree-item i{font-style:normal;color:var(--dim);font-size:13px}

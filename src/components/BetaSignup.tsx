@@ -62,6 +62,31 @@ function Question({ n, title, tag, hint, children }: { n: number; title: string;
   );
 }
 
+const FOLDER = (
+  <svg viewBox="0 0 20 16" width="18" height="14" aria-hidden="true">
+    <path d="M1 3a2 2 0 0 1 2-2h4.2l2 2.2H17a2 2 0 0 1 2 2V13a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2z" fill="currentColor" />
+  </svg>
+);
+
+/** What an answer means on disk: the Community folder with the mod's folder(s) in it. */
+function FolderTree({ folders }: { folders: { name: string; inside: string }[] }) {
+  return (
+    <span className="sv-tree" role="img" aria-label={"In your Community folder: " + folders.map((f) => f.name).join(", ")}>
+      <span className="sv-tree-root">
+        {FOLDER}
+        Community
+      </span>
+      {folders.map((f) => (
+        <span key={f.name} className="sv-tree-item">
+          {FOLDER}
+          <code>{f.name}</code>
+          <i>{f.inside}</i>
+        </span>
+      ))}
+    </span>
+  );
+}
+
 /** The survey's answer rows: a real radio or checkbox in a bordered row. */
 function Choices<T extends string>({
   name,
@@ -70,7 +95,7 @@ function Choices<T extends string>({
   onChange,
 }: {
   name: string;
-  options: { id: T; label: string; hint?: string }[];
+  options: { id: T; label: string; hint?: string; folders?: { name: string; inside: string }[] }[];
   value: T | T[];
   onChange: (id: T) => void;
 }) {
@@ -88,6 +113,7 @@ function Choices<T extends string>({
           <span>
             {o.label}
             {o.hint && <small>{o.hint}</small>}
+            {o.folders && <FolderTree folders={o.folders} />}
           </span>
         </label>
       ))}
