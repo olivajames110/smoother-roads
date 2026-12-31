@@ -417,7 +417,7 @@ function WhatYouGet() {
       title: "Street GPS With Locations",
       text: "Get turn-by-turn directions on a live map, browse every location, place, route and hill climb in the Explore tab, and save your own places and routes to come back to.",
       shots: [{ thumb: streetGps, full: streetGps, caption: "Street GPS" }],
-      demo: import.meta.env.DEV, // the example goes public only once Jim has looked through it (public/gps-demo is not committed yet)
+      demo: true,
     },
     {
       title: "Improved Terrain & Cities",
