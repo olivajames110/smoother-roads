@@ -251,6 +251,7 @@ export function BetaRequests() {
                   </ul>
                 )}
                 {r.packaging_why && <p>Why: {r.packaging_why}</p>}
+                {r.gps_other && <p>Street GPS, other use: {r.gps_other}</p>}
                 {r.vehicles_wish && <p>Other vehicles: {r.vehicles_wish}</p>}
                 {r.locations_own && <p>Their own places: {r.locations_own}</p>}
                 {r.locations_wish_other && <p>Other locations: {r.locations_wish_other}</p>}

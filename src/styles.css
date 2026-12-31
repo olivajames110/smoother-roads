@@ -1562,3 +1562,4 @@ tbody tr:hover{background:var(--soft)}
 @media (min-width:1100px){ .sv-wrap.split .sv-cat{width:132px;height:132px} .sv-wrap.split .sv-head p{font-size:17px} }
 /* more air between the title block and the "what you'll get" heading */
 .sv-head+.sv-get{margin-top:40px}
+.sv-other{margin-top:8px}

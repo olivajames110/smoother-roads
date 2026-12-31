@@ -23,7 +23,7 @@ export type UsedBefore = "" | "no" | "locations" | "locations-gps";
 export type Packaging = "" | "one" | "three" | "no-preference";
 export type Interest = "locations" | "gps" | "vehicles";
 export type Vehicle = "sport-bike" | "roadster" | "rally-car" | "atv" | "atc" | "go-kart";
-export type Activity = "places" | "routes" | "hill-climbs" | "free-drive" | "own-places" | "own-routes" | "gps-nav"; // the last three: what Street GPS is for (supabase/042, 043)
+export type Activity = "places" | "routes" | "hill-climbs" | "free-drive" | "own-places" | "own-routes" | "gps-nav" | "gps-other"; // the last three: what Street GPS is for (supabase/042, 043)
 export type SignupStatus = "new" | "sent";
 
 export interface SignupForm {
@@ -38,6 +38,7 @@ export interface SignupForm {
   vehicles_use: Vehicle[]; // most likely to use (supabase/039_beta_signup_vehicles.sql)
   vehicles_top: Vehicle[]; // most excited to try: up to 3, no order
   // supabase/040_beta_signup_locations.sql
+  gps_other: string; // their own words when "Other" is ticked for Street GPS (supabase/044)
   vehicles_wish: string; // other vehicles they would like to see
   locations_explore: string[]; // area ids they expect to explore; OWN_PLACES = places of their own
   locations_own: string; // what type of places those are
@@ -129,6 +130,7 @@ export const GPS_USES: { id: Activity; label: string; hint: string }[] = [
   { id: "gps-nav", label: "Turn-by-turn navigation", hint: "Pick a destination and follow the directions on the live map." },
   { id: "own-places", label: "Saving locations", hint: "Save any spot you find as a favorite, then come back to it with one click." },
   { id: "own-routes", label: "Creating routes", hint: "Set your own start and end, and drive it with turn-by-turn directions." },
+  { id: "gps-other", label: "Other", hint: "" },
 ];
 
 // ---- locations on the form ----
@@ -199,6 +201,7 @@ export async function sendSignup(form: SignupForm): Promise<"ok" | "again"> {
     name: form.name.trim(),
     email: form.email.trim(),
     packaging_why: form.packaging_why.trim(),
+    gps_other: form.activities.includes("gps-other") ? form.gps_other.trim() : "",
     vehicles_wish: form.vehicles_wish.trim(),
     locations_own: form.locations_explore.includes(OWN_PLACES) ? form.locations_own.trim() : "",
     locations_wish_other: form.locations_wish_other.trim(),
@@ -214,9 +217,9 @@ export async function sendSignup(form: SignupForm): Promise<"ok" | "again"> {
 // Local dev only (?demo, like the home page's sample data): sample sign-ups, so the admin list can be seen without signing in
 export const BETA_DEMO = import.meta.env.DEV && new URLSearchParams(location.search).has("demo");
 const DEMO_ROWS: Signup[] = [
-  { id: "1", name: "RallyFan88", email: "rallyfan88@example.com", sim_time: "over-6-months", controls: ["wheel"], used_before: "locations-gps", packaging: "three", packaging_why: "I only want the vehicles and the GPS, my drive is nearly full.", interests: ["vehicles", "gps"], vehicles_use: ["rally-car", "sport-bike"], vehicles_top: ["rally-car", "go-kart", "atc"], vehicles_wish: "A pickup truck", locations_explore: ["tokyo-japan", "own"], locations_own: "My home town in Ohio", locations_wish: ["rome-italy"], locations_wish_other: "Lisbon", activities: ["hill-climbs", "routes"], note: "", status: "new", created_at: new Date(Date.now() - 36e5).toISOString() },
-  { id: "2", name: "Mika", email: "mika@example.com", sim_time: "1-6-months", controls: ["controller", "keyboard"], used_before: "no", packaging: "one", packaging_why: "", interests: ["locations"], vehicles_use: ["atv"], vehicles_top: ["atv"], vehicles_wish: "", locations_explore: ["tokyo-japan", "osaka-japan"], locations_own: "", locations_wish: ["rome-italy", "athens-greece"], locations_wish_other: "", activities: ["places"], note: "Looking forward to Tokyo at night.", status: "new", created_at: new Date(Date.now() - 2 * 864e5).toISOString() },
-  { id: "3", name: "Dan", email: "dan@example.com", sim_time: "", controls: [], used_before: "locations", packaging: "one", packaging_why: "", interests: [], vehicles_use: [], vehicles_top: [], vehicles_wish: "", locations_explore: [], locations_own: "", locations_wish: [], locations_wish_other: "", activities: [], note: "", status: "sent", created_at: new Date(Date.now() - 5 * 864e5).toISOString() },
+  { id: "1", name: "RallyFan88", email: "rallyfan88@example.com", sim_time: "over-6-months", controls: ["wheel"], used_before: "locations-gps", packaging: "three", packaging_why: "I only want the vehicles and the GPS, my drive is nearly full.", interests: ["vehicles", "gps"], vehicles_use: ["rally-car", "sport-bike"], vehicles_top: ["rally-car", "go-kart", "atc"], gps_other: "", vehicles_wish: "A pickup truck", locations_explore: ["tokyo-japan", "own"], locations_own: "My home town in Ohio", locations_wish: ["rome-italy"], locations_wish_other: "Lisbon", activities: ["hill-climbs", "routes"], note: "", status: "new", created_at: new Date(Date.now() - 36e5).toISOString() },
+  { id: "2", name: "Mika", email: "mika@example.com", sim_time: "1-6-months", controls: ["controller", "keyboard"], used_before: "no", packaging: "one", packaging_why: "", interests: ["locations"], vehicles_use: ["atv"], vehicles_top: ["atv"], gps_other: "", vehicles_wish: "", locations_explore: ["tokyo-japan", "osaka-japan"], locations_own: "", locations_wish: ["rome-italy", "athens-greece"], locations_wish_other: "", activities: ["places"], note: "Looking forward to Tokyo at night.", status: "new", created_at: new Date(Date.now() - 2 * 864e5).toISOString() },
+  { id: "3", name: "Dan", email: "dan@example.com", sim_time: "", controls: [], used_before: "locations", packaging: "one", packaging_why: "", interests: [], vehicles_use: [], vehicles_top: [], gps_other: "", vehicles_wish: "", locations_explore: [], locations_own: "", locations_wish: [], locations_wish_other: "", activities: [], note: "", status: "sent", created_at: new Date(Date.now() - 5 * 864e5).toISOString() },
 ];
 
 export async function fetchSignups() {

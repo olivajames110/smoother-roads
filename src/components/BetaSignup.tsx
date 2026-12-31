@@ -35,6 +35,7 @@ const EMPTY: SignupForm = {
   interests: [],
   vehicles_use: [],
   vehicles_top: [],
+  gps_other: "",
   vehicles_wish: "",
   locations_explore: [],
   locations_own: "",
@@ -600,6 +601,18 @@ export function BetaSignup() {
               {form.interests.includes("gps") && (
                 <Question n={q()} title="What do you plan on using Street GPS for?" tag="Choose any">
                   <Choices name="gps_uses" options={GPS_USES} value={form.activities} onChange={(id) => any("activities", id)} />
+                  {form.activities.includes("gps-other") && (
+                    <textarea
+                      className="sv-other"
+                      rows={2}
+                      maxLength={500}
+                      autoFocus
+                      aria-label="What else would you use Street GPS for?"
+                      placeholder="What else would you use it for?"
+                      value={form.gps_other}
+                      onChange={(e) => set({ gps_other: e.target.value })}
+                    />
+                  )}
                 </Question>
               )}
               <Question n={q()} title="Which activities interest you the most?" tag="Choose any">
