@@ -124,8 +124,8 @@ export const VEHICLES: { id: Vehicle; label: string; model: string; image: strin
   { id: "sport-bike", label: "Sport bike", model: "Ducati Panigale", image: sportBike, large: sportBikeLarge },
   { id: "roadster", label: "Roadster", model: "Ducati Scrambler", image: roadster, large: roadsterLarge },
   { id: "rally-car", label: "Rally car", model: "2015 Subaru WRX", image: rallyCar, large: rallyCarLarge },
-  { id: "atv", label: "4-Wheel ATV", model: "2004 Yamaha Bear Tracker 250", image: atv, large: atvLarge },
-  { id: "atc", label: "3-Wheel ATC", model: "1985 Honda ATC 250ES Big Red", image: atc, large: atcLarge },
+  { id: "atv", label: "4-Wheel ATV", model: "2004 Yamaha Bear Tracker", image: atv, large: atvLarge },
+  { id: "atc", label: "3-Wheel ATC", model: "1985 Honda ATC Big Red", image: atc, large: atcLarge },
   { id: "go-kart", label: "Go-kart", model: "1984 Honda Odyssey", image: goKart, large: goKartLarge },
 ];
 export const TOP_VEHICLES = 3;
