@@ -396,7 +396,7 @@ function WhatYouGet() {
   });
   return (
     <section className="sv-get" aria-label="What you'll get in this mod">
-      <h2>Included In The Beta Download</h2>
+      <h2>What's Included In The Beta Download</h2>
       {parts.map((p) => (
         <article key={p.title} className="sv-get-item">
           {p.compare && <BeforeAfter before={locBefore} after={locAfter} />}
