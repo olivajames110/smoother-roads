@@ -321,6 +321,9 @@ export function BetaRequests() {
                   <button className="bq-chip" onClick={() => setFull(r.id)}>
                     View full answers
                   </button>
+                  <a className="bq-chip" href={`${base}beta?view=${r.id}${BETA_DEMO ? "&demo" : ""}`} target="_blank" rel="noreferrer">
+                    View in form
+                  </a>
                   <button className={"bq-chip" + (r.status === "new" ? " go" : "")} onClick={() => run(setSignupStatus(r.id, r.status === "new" ? "sent" : "new"))}>
                     {r.status === "new" ? "Mark sent" : "Sent · undo"}
                   </button>

@@ -8,6 +8,7 @@ import {
   GPS_USES,
   CONTROLS,
   EMAIL_OK,
+  fetchSignups,
   INTERESTS,
   loadBetaPlaces,
   OWN_PLACES,
@@ -19,6 +20,7 @@ import {
   USED_BEFORE,
   VEHICLES,
   type BetaPlace,
+  type Signup,
   type SignupForm,
   type Vehicle,
 } from "../lib/beta";
@@ -394,6 +396,28 @@ export function BetaSignup() {
     loadBetaPlaces().then(setPlaces, () => {});
   }, []);
 
+  // /beta?view=<id>: the dev looks at one sign-up in the form itself, filled in and read-only. Only an admin can read
+  // sign-ups, so for anyone else nothing is found and the note says so.
+  const viewId = new URLSearchParams(location.search).get("view");
+  const [viewing, setViewing] = useState<Signup | "none" | null>(null);
+  const formEl = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (!viewId) return;
+    fetchSignups()
+      .then((rows) => {
+        const r = rows.find((x) => x.id === viewId);
+        setViewing(r ?? "none");
+        if (!r) return;
+        // rows from before a column was added have no value for it
+        const got = r as unknown as Record<string, unknown>;
+        setForm(Object.fromEntries(Object.entries(EMPTY).map(([k, empty]) => [k, got[k] ?? empty])) as unknown as SignupForm);
+      })
+      .catch(() => setViewing("none"));
+  }, [viewId]);
+  useEffect(() => {
+    if (viewId) formEl.current?.setAttribute("inert", ""); // nothing in it can be changed or sent
+  }, [viewId, done]);
+
   const set = (p: Partial<SignupForm>) => setForm((f) => ({ ...f, ...p }));
   const any = <K extends "controls" | "interests" | "activities">(k: K, id: SignupForm[K][number]) => {
     const list = form[k] as string[];
@@ -448,6 +472,7 @@ export function BetaSignup() {
   const base = import.meta.env.BASE_URL;
 
   const submit = () => {
+    if (viewId) return;
     setTried(true);
     if (!nameOk || !emailOk) {
       setFolded((f) => f.filter((x) => x !== 1)); // the name and email are in part 1
@@ -545,7 +570,8 @@ export function BetaSignup() {
 
         {!done && (
           <form
-            className="sv-form"
+            ref={formEl}
+            className={"sv-form" + (viewId ? " viewing" : "")}
             noValidate
             onMouseDown={(e) => (mouseY.current = e.clientY)}
             onKeyDown={() => (mouseY.current = null)}
@@ -555,6 +581,20 @@ export function BetaSignup() {
               submit();
             }}
           >
+            {viewId && (
+              <div className="sv-viewing">
+                {viewing == null ? (
+                  "Loading the sign-up…"
+                ) : viewing === "none" ? (
+                  "This sign-up couldn't be loaded. Sign in on the Beta sign-ups page first, then open it from there."
+                ) : (
+                  <>
+                    <strong>{viewing.name}'s answers</strong>, as filled in on{" "}
+                    {new Date(viewing.created_at).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}. Read-only.
+                  </>
+                )}
+              </div>
+            )}
             <Part n={1} {...fold(1)} title="About you">
               <Question n={q()} title="Your name or handle" tag="Required" required>
                 <input type="text" maxLength={60} autoComplete="nickname" value={form.name} onChange={(e) => set({ name: e.target.value })} />
@@ -735,8 +775,8 @@ export function BetaSignup() {
               </Question>
             </Part>
 
-            <div className="sv-send">
-              <button className="sv-btn" disabled={busy}>
+            <div className="sv-send" hidden={!!viewId}>
+              <button className="sv-btn" disabled={busy || !!viewId}>
                 {busy ? "Sending…" : "Sign up for the beta"}
               </button>
               <p className={error || (tried && (!nameOk || !emailOk || !packOk)) ? "sv-err" : ""}>

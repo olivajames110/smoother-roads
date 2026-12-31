@@ -1593,3 +1593,7 @@ tbody tr:hover{background:var(--soft)}
 .bq-full-box dt{font-size:13.5px;color:var(--dim)}
 .bq-full-box dd{margin:2px 0 0;font-size:15.5px;font-weight:500;overflow-wrap:anywhere;white-space:pre-wrap}
 .bq-full-box .blank dd{color:var(--dim);font-weight:400}
+/* /beta?view=<id>: one sign-up shown in the form, read-only */
+.sv-viewing{margin-bottom:16px;padding:12px 16px;border:2px solid #7fd6bb;border-radius:12px;background:#17443a;color:#d9fbef;font-size:15px}
+.sv-form.viewing .sv-next,.sv-form.viewing .sv-send{display:none}
+a.bq-chip{text-decoration:none;display:inline-block}
