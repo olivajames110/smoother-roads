@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
+  ACTIVITIES,
   CONTROLS,
   EMAIL_OK,
   INTERESTS,
@@ -34,6 +35,7 @@ const EMPTY: SignupForm = {
   locations_own: "",
   locations_wish: [],
   locations_wish_other: "",
+  activities: [],
   note: "",
 };
 
@@ -50,15 +52,68 @@ export function useSurveyFonts() {
   }, []);
 }
 
-function Part({ n, title, lead, children }: { n: number; title: string; lead?: string; children: ReactNode }) {
+/** How many of a part's questions have an answer, read from the page: "3 of 5 answered". */
+function answered(part: HTMLElement) {
+  const qs = Array.from(part.querySelectorAll("fieldset.sv-q"));
+  const done = qs.filter(
+    (f) => f.querySelector("input:checked, .sv-chip.on") || Array.from(f.querySelectorAll<HTMLInputElement>('input[type="text"], textarea')).some((e) => e.value.trim()),
+  ).length;
+  return `${done} of ${qs.length} answered`;
+}
+
+/** One part of the form. A finished part can be folded away: with the button at its end (which opens the next part), or
+ *  by a click on its heading. A folded part keeps its answers and shows how many questions were answered. */
+function Part({
+  n,
+  title,
+  lead,
+  children,
+  open,
+  onToggle,
+  onNext,
+}: {
+  n: number;
+  title: string;
+  lead?: string;
+  children: ReactNode;
+  open: boolean;
+  onToggle: (summary: string) => void;
+  onNext?: (summary: string) => void;
+}) {
+  const el = useRef<HTMLElement>(null);
+  const [summary, setSummary] = useState("");
+  const fold = (then: (s: string) => void) => {
+    const s = el.current ? answered(el.current) : "";
+    setSummary(s);
+    then(s);
+  };
   return (
-    <section className="sv-part">
+    <section className={"sv-part" + (open ? "" : " folded")} ref={el} data-part={n}>
       <header>
-        <div className="sv-pn">Part {n}</div>
-        <h2>{title}</h2>
-        {lead && <p>{lead}</p>}
+        <button type="button" className="sv-fold" aria-expanded={open} onClick={() => fold(onToggle)}>
+          <span>
+            <span className="sv-pn">
+              Part {n}
+              {!open && summary && <i>{summary}</i>}
+            </span>
+            <h2>{title}</h2>
+          </span>
+          <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
+            <path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+        {open && lead && <p>{lead}</p>}
       </header>
-      {children}
+      <div className="sv-part-body" hidden={!open}>
+        {children}
+        {onNext && (
+          <div className="sv-next">
+            <button type="button" className="sv-btn ghost" onClick={() => fold(onNext)}>
+              Done with this part
+            </button>
+          </div>
+        )}
+      </div>
     </section>
   );
 }
@@ -226,7 +281,7 @@ export function BetaSignup() {
   }, []);
 
   const set = (p: Partial<SignupForm>) => setForm((f) => ({ ...f, ...p }));
-  const any = <K extends "controls" | "interests">(k: K, id: SignupForm[K][number]) => {
+  const any = <K extends "controls" | "interests" | "activities">(k: K, id: SignupForm[K][number]) => {
     const list = form[k] as string[];
     set({ [k]: list.includes(id) ? list.filter((x) => x !== id) : [...list, id] } as Partial<SignupForm>);
   };
@@ -269,6 +324,7 @@ export function BetaSignup() {
   const submit = () => {
     setTried(true);
     if (!nameOk || !emailOk) {
+      setFolded((f) => f.filter((x) => x !== 1)); // the name and email are in part 1
       document.querySelector(".sv")?.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
@@ -283,6 +339,22 @@ export function BetaSignup() {
       .catch((e: Error) => setError(e.message || "That didn't go through. Please try again."))
       .finally(() => setBusy(false));
   };
+
+  // parts that are folded away (see Part); the last part has no "Done with this part": the Sign up button follows it
+  const [folded, setFolded] = useState<number[]>([]);
+  const LAST_PART = 4;
+  const fold = (n: number) => ({
+    open: !folded.includes(n),
+    onToggle: () => setFolded((f) => (f.includes(n) ? f.filter((x) => x !== n) : [...f, n])),
+    onNext:
+      n < LAST_PART
+        ? () => {
+            setFolded((f) => [...f.filter((x) => x !== n && x !== n + 1), n]);
+            // once the part has folded, bring the next one to the top
+            requestAnimationFrame(() => page.current?.querySelector(`[data-part="${n + 1}"]`)?.scrollIntoView({ block: "start", behavior: "smooth" }));
+          }
+        : undefined,
+  });
 
   // questions are numbered in the order they show (some only show after an answer)
   let shown = 0;
@@ -342,7 +414,7 @@ export function BetaSignup() {
               submit();
             }}
           >
-            <Part n={1} title="About you">
+            <Part n={1} {...fold(1)} title="About you">
               <Question n={q()} title="Your name or handle" tag="Required">
                 <input type="text" maxLength={60} autoComplete="nickname" value={form.name} onChange={(e) => set({ name: e.target.value })} />
                 {tried && !nameOk && <p className="sv-err">Please enter a name or handle.</p>}
@@ -370,9 +442,12 @@ export function BetaSignup() {
               </Question>
             </Part>
 
-            <Part n={2} title="What you'll use">
+            <Part n={2} {...fold(2)} title="What you'll use">
               <Question n={q()} title="Which parts of the mod do you plan on using?" tag="Choose any">
                 <Choices name="interests" options={INTERESTS} value={form.interests} onChange={(id) => any("interests", id)} />
+              </Question>
+              <Question n={q()} title="Which activities interest you the most?" tag="Choose any">
+                <Choices name="activities" options={ACTIVITIES} value={form.activities} onChange={(id) => any("activities", id)} />
               </Question>
               <Question n={q()} title="Which vehicles are you most likely going to use?" tag="Choose any">
                 <VehiclePick name="vehicles_use" value={form.vehicles_use} onChange={(v) => set({ vehicles_use: v })} />
@@ -385,7 +460,7 @@ export function BetaSignup() {
               </Question>
             </Part>
 
-            <Part n={3} title="Locations" lead="Click a dot on the map or a name under it.">
+            <Part n={3} {...fold(3)} title="Locations" lead="Click a dot on the map or a name under it.">
               <Question n={q()} title="Which locations do you expect to explore?" tag="Choose any" hint="These are the locations in the beta.">
                 <LocationPick label="Locations you expect to explore" places={places.beta} value={form.locations_explore} onChange={(v) => set({ locations_explore: v })} />
                 <div className="sv-opts">
@@ -407,15 +482,25 @@ export function BetaSignup() {
                   <textarea rows={2} maxLength={500} value={form.locations_own} onChange={(e) => set({ locations_own: e.target.value })} />
                 </Question>
               )}
-              <Question n={q()} title="Which locations do you wish to see in the future?" tag="Choose any" hint="Places people have requested, or that are being worked on.">
-                <LocationPick label="Locations you wish to see" places={places.wish} value={form.locations_wish} onChange={(v) => set({ locations_wish: v })} />
-              </Question>
-              <Question n={q()} title="Somewhere that isn't listed?" tag="Free text">
-                <textarea rows={2} maxLength={500} value={form.locations_wish_other} onChange={(e) => set({ locations_wish_other: e.target.value })} />
+              <Question
+                n={q()}
+                title="Which locations do you wish to see in the future?"
+                tag="Choose any"
+                hint="Search for a place, or click a dot on the map: the dots are places people have already requested. A place that isn't there yet can be added from the search."
+              >
+                <LocationPick
+                  search
+                  label="Locations you wish to see"
+                  places={places.wish}
+                  value={form.locations_wish}
+                  onChange={(v) => set({ locations_wish: v })}
+                  custom={form.locations_wish_other ? form.locations_wish_other.split(", ") : []}
+                  onCustom={(v) => set({ locations_wish_other: v.join(", ").slice(0, 500) })}
+                />
               </Question>
             </Part>
 
-            <Part n={4} title="How the mod should be offered" lead="1.0.0 will have locations, Street GPS and vehicles. I haven't decided how to package them.">
+            <Part n={4} {...fold(4)} title="How the mod should be offered" lead="1.0.0 will have locations, Street GPS and vehicles. I haven't decided how to package them.">
               <Question n={q()} title="Which would you prefer?" tag="Choose one">
                 {/* a different answer starts its "why" again: the suggested reasons belong to one answer */}
                 <Choices name="packaging" options={PACKAGING} value={form.packaging} onChange={(id) => set({ packaging: id, packaging_why: "" })} />

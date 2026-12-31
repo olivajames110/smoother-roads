@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { amAdmin, signIn } from "../lib/comments";
 import { ago } from "../lib/format";
 import {
+  ACTIVITIES,
   BETA_DEMO,
   CONTROLS,
   deleteSignup,
@@ -147,6 +148,7 @@ export function BetaRequests() {
   const charts: { title: string; note: string; bars: { id: string; label: string; n: number; pct: number }[]; share?: boolean }[] = [
     { title: "One folder or three", note: `${answered} answers`, bars: tally, share: true },
     { title: "Parts they plan to use", note: "Choose any", bars: tallyOf(INTERESTS, (r) => r.interests) },
+    { title: "Activities that interest them", note: "Choose any", bars: tallyOf(ACTIVITIES, (r) => r.activities) },
     { title: "Vehicles most likely to use", note: "Choose any", bars: tallyOf(VEHICLES, (r) => r.vehicles_use) },
     { title: "Most excited to try", note: "Up to 3 each", bars: tallyOf(VEHICLES, (r) => r.vehicles_top) },
     { title: "Locations they expect to explore", note: "Top 10", bars: topPlaces((r) => r.locations_explore) },
@@ -207,6 +209,7 @@ export function BetaRequests() {
             const facts = [
               r.packaging && "Prefers: " + labelOf(PACKAGING, r.packaging),
               r.interests.length > 0 && "Plans to use: " + r.interests.map((i) => labelOf(INTERESTS, i)).join(", "),
+              (r.activities ?? []).length > 0 && "Activities: " + r.activities.map((x) => labelOf(ACTIVITIES, x)).join(", "),
               // rows from before 039_beta_signup_vehicles.sql have no vehicle answers
               (r.vehicles_use ?? []).length > 0 && "Likely to drive: " + r.vehicles_use.map((v) => labelOf(VEHICLES, v)).join(", "),
               (r.vehicles_top ?? []).length > 0 && "Most excited for: " + r.vehicles_top.map((v) => labelOf(VEHICLES, v)).join(", "),
