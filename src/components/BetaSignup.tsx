@@ -318,7 +318,7 @@ function Lightbox({ shots, at, onAt }: { shots: Shot[]; at: number; onAt: (i: nu
 function WhatYouGet() {
   const parts: { title: string; text: string; shots: Shot[] }[] = [
     {
-      title: "Free Sport Vehicles",
+      title: "6 Free Sport Vehicles",
       text: "Six drivable vehicles built for these roads: a sport bike, a roadster, a rally car, a quad, a three-wheeler and a go-kart that can be swapped mid-drive.",
       shots: VEHICLES.map((v) => ({
         thumb: v.image,
