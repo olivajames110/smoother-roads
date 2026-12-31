@@ -23,7 +23,7 @@ export type UsedBefore = "" | "no" | "locations" | "locations-gps";
 export type Packaging = "" | "one" | "three" | "no-preference";
 export type Interest = "locations" | "gps" | "vehicles";
 export type Vehicle = "sport-bike" | "roadster" | "rally-car" | "atv" | "atc" | "go-kart";
-export type Activity = "places" | "routes" | "hill-climbs" | "free-drive" | "own-places" | "own-routes"; // the last two: supabase/042
+export type Activity = "places" | "routes" | "hill-climbs" | "free-drive" | "own-places" | "own-routes" | "gps-nav"; // the last three: what Street GPS is for (supabase/042, 043)
 export type SignupStatus = "new" | "sent";
 
 export interface SignupForm {
@@ -123,8 +123,12 @@ export const ACTIVITIES: { id: Activity; label: string; hint: string }[] = [
   { id: "routes", label: "Routes", hint: "Hand-picked short drives with a start and an end, set at the best time of day." },
   { id: "hill-climbs", label: "Hill Climbs", hint: "One mountain road, smooth from the base to the top, like Pikes Peak, Mt. Fuji and Stelvio Pass." },
   { id: "free-drive", label: "Free driving", hint: "No plan: spawn in a town or city and drive wherever you like." },
-  { id: "own-places", label: "Saving my own places", hint: "Save any spot you find as a favorite, then come back to it with one click." },
-  { id: "own-routes", label: "Creating my own routes", hint: "Set your own start and end, and drive it with turn-by-turn directions." },
+];
+// Asked only when Street GPS is ticked; stored in the same column as the activities
+export const GPS_USES: { id: Activity; label: string; hint: string }[] = [
+  { id: "gps-nav", label: "Turn-by-turn navigation", hint: "Pick a destination and follow the directions on the live map." },
+  { id: "own-places", label: "Saving locations", hint: "Save any spot you find as a favorite, then come back to it with one click." },
+  { id: "own-routes", label: "Creating routes", hint: "Set your own start and end, and drive it with turn-by-turn directions." },
 ];
 
 // ---- locations on the form ----

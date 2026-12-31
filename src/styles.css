@@ -1467,7 +1467,7 @@ tbody tr:hover{background:var(--soft)}
 .sv-locs+.sv-opts{margin-top:16px}
 /* desktop: the title and "what you get" stay at the left while the form scrolls at the right */
 @media (min-width:1100px){
-  .sv-wrap.split{max-width:1920px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,920px);gap:48px;align-items:start;padding:0 32px}
+  .sv-wrap.split{max-width:1920px;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:48px;align-items:start;padding:0 32px}
   .sv-wrap.split .sv-top{position:sticky;top:0;max-height:100dvh;overflow-y:auto;padding:32px 4px 32px 0;scrollbar-width:thin}
   .sv-wrap.split .sv-form{padding:32px 0 80px}
   .sv-wrap.split .sv-top h1{font-size:44px}
@@ -1552,3 +1552,11 @@ tbody tr:hover{background:var(--soft)}
 .sv-light button:focus-visible{outline:2px solid #7fd6bb}
 .sv-light .sv-light-x{position:absolute;top:16px;right:16px}
 @media (max-width:760px){ .sv-light{padding:10px;gap:4px} .sv-light button{width:38px;height:38px;font-size:22px} }
+.sv-req{color:#e5484d;font-weight:700}
+/* title block: the text at the left, the cat centered in the space that is left over */
+.sv-head{display:flex;align-items:center;gap:20px}
+.sv-head>div:first-child{flex:0 1 auto;min-width:0}
+.sv-top .sv-head p{max-width:84ch}
+.sv-cat-box{flex:1 0 auto;display:grid;place-items:center}
+.sv-cat{display:block;width:84px;height:84px;border-radius:50%;object-fit:cover;object-position:50% 25%;border:2px solid var(--line)}
+@media (min-width:1100px){ .sv-wrap.split .sv-cat{width:132px;height:132px} .sv-wrap.split .sv-head p{font-size:17px} }

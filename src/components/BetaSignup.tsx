@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import logoFull from "../assets/logo-full.png";
 import beforeAfter from "../assets/beta/locations-before-after.jpg";
 import streetGps from "../assets/beta/street-gps.jpg";
 import {
   ACTIVITIES,
+  GPS_USES,
   CONTROLS,
   EMAIL_OK,
   INTERESTS,
@@ -58,7 +61,9 @@ export function useSurveyFonts() {
 function answered(part: HTMLElement) {
   const qs = Array.from(part.querySelectorAll("fieldset.sv-q"));
   const done = qs.filter(
-    (f) => f.querySelector("input:checked, .sv-chip.on") || Array.from(f.querySelectorAll<HTMLInputElement>('input[type="text"], textarea')).some((e) => e.value.trim()),
+    (f) =>
+      f.querySelector("input:checked, .sv-chip.on") ||
+      Array.from(f.querySelectorAll<HTMLInputElement>('input[type="text"], textarea')).some((e) => e.value.trim()),
   ).length;
   return `${done} of ${qs.length} answered`;
 }
@@ -120,12 +125,34 @@ function Part({
   );
 }
 
-function Question({ n, title, tag, hint, children }: { n: number; title: string; tag: string; hint?: string; children: ReactNode }) {
+function Question({
+  n,
+  title,
+  tag,
+  hint,
+  required,
+  children,
+}: {
+  n: number;
+  title: string;
+  tag: string;
+  hint?: string;
+  required?: boolean;
+  children: ReactNode;
+}) {
   return (
     <fieldset className="sv-q">
       <legend>
         <span className="sv-qn">{n}</span>
-        <span className="sv-qt">{title}</span>
+        <span className="sv-qt">
+          {title}
+          {required && (
+            <span className="sv-req" aria-hidden="true">
+              {" "}
+              *
+            </span>
+          )}
+        </span>
         <span className="sv-tag">{tag}</span>
       </legend>
       {hint && <p className="sv-hint">{hint}</p>}
@@ -167,7 +194,12 @@ function Choices<T extends string>({
   onChange,
 }: {
   name: string;
-  options: { id: T; label: string; hint?: string; folders?: { name: string; inside: string }[] }[];
+  options: {
+    id: T;
+    label: string;
+    hint?: string;
+    folders?: { name: string; inside: string }[];
+  }[];
   value: T | T[];
   onChange: (id: T) => void;
 }) {
@@ -176,12 +208,7 @@ function Choices<T extends string>({
     <div className="sv-opts">
       {options.map((o) => (
         <label key={o.id} className="sv-opt">
-          <input
-            type={many ? "checkbox" : "radio"}
-            name={name}
-            checked={many ? value.includes(o.id) : value === o.id}
-            onChange={() => onChange(o.id)}
-          />
+          <input type={many ? "checkbox" : "radio"} name={name} checked={many ? value.includes(o.id) : value === o.id} onChange={() => onChange(o.id)} />
           <span>
             {o.label}
             {o.hint && <small>{o.hint}</small>}
@@ -293,7 +320,11 @@ function WhatYouGet() {
     {
       title: "Free Sport Vehicles",
       text: "Six drivable vehicles built for these roads: a sport bike, a roadster, a rally car, a quad, a three-wheeler and a go-kart, each with its own handling, sound and dash.",
-      shots: VEHICLES.map((v) => ({ thumb: v.image, full: v.large, caption: `${v.label}: ${v.model}` })),
+      shots: VEHICLES.map((v) => ({
+        thumb: v.image,
+        full: v.large,
+        caption: `${v.label}: ${v.model}`,
+      })),
     },
     {
       title: "Street GPS",
@@ -303,7 +334,13 @@ function WhatYouGet() {
     {
       title: "Locations",
       text: "Cities, towns and mountain roads where the broken scanned streets are replaced with a smooth, drivable surface. Buildings stay as they are.",
-      shots: [{ thumb: beforeAfter, full: beforeAfter, caption: "Locations: the same street before and after" }],
+      shots: [
+        {
+          thumb: beforeAfter,
+          full: beforeAfter,
+          caption: "Locations: the same street before and after",
+        },
+      ],
     },
   ];
   const all = parts.flatMap((p) => p.shots);
@@ -331,7 +368,8 @@ function WhatYouGet() {
           </div>
         </article>
       ))}
-      {open != null && <Lightbox shots={all} at={open} onAt={setOpen} />}
+      {/* on the body, so nothing on the page (the form column, the maps) can sit over it */}
+      {open != null && createPortal(<Lightbox shots={all} at={open} onAt={setOpen} />, document.body)}
     </section>
   );
 }
@@ -344,7 +382,10 @@ export function BetaSignup() {
   const [error, setError] = useState("");
   const [done, setDone] = useState<"" | "ok" | "again">("");
   const [tried, setTried] = useState(false);
-  const [places, setPlaces] = useState<{ beta: BetaPlace[]; wish: BetaPlace[] }>({ beta: [], wish: [] });
+  const [places, setPlaces] = useState<{
+    beta: BetaPlace[];
+    wish: BetaPlace[];
+  }>({ beta: [], wish: [] });
 
   useEffect(() => {
     loadBetaPlaces().then(setPlaces, () => {});
@@ -353,7 +394,9 @@ export function BetaSignup() {
   const set = (p: Partial<SignupForm>) => setForm((f) => ({ ...f, ...p }));
   const any = <K extends "controls" | "interests" | "activities">(k: K, id: SignupForm[K][number]) => {
     const list = form[k] as string[];
-    set({ [k]: list.includes(id) ? list.filter((x) => x !== id) : [...list, id] } as Partial<SignupForm>);
+    set({
+      [k]: list.includes(id) ? list.filter((x) => x !== id) : [...list, id],
+    } as Partial<SignupForm>);
   };
 
   // As in the survey: after a one-answer question is clicked with the mouse, the page scrolls so the next question's
@@ -373,22 +416,32 @@ export function BetaSignup() {
       const r = el.getBoundingClientRect();
       if (!r.height) return;
       const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
-      page.current?.scrollBy({ top: r.top + r.height / 2 - y, behavior: smooth ? "smooth" : "auto" });
+      page.current?.scrollBy({
+        top: r.top + r.height / 2 - y,
+        behavior: smooth ? "smooth" : "auto",
+      });
     });
   };
 
   // "Why three folders?" / "Why one folder?": a click on a reason adds it to the text (a second click takes it out again)
   const why = PACKAGING_WHY[form.packaging];
   // no "why" question until three folders or one folder is chosen, and none for No preference
-  const parts = () => form.packaging_why.split(/\s*[.;]\s+|\s*\n+\s*/).map((s) => s.trim().replace(/\.$/, "")).filter(Boolean);
+  const parts = () =>
+    form.packaging_why
+      .split(/\s*[.;]\s+|\s*\n+\s*/)
+      .map((s) => s.trim().replace(/\.$/, ""))
+      .filter(Boolean);
   const hasReason = (r: string) => parts().some((p) => p.toLowerCase() === r.toLowerCase());
   const toggleReason = (r: string) => {
     const list = hasReason(r) ? parts().filter((p) => p.toLowerCase() !== r.toLowerCase()) : [...parts(), r];
-    set({ packaging_why: list.length ? (list.join(". ") + ".").slice(0, 500) : "" });
+    set({
+      packaging_why: list.length ? (list.join(". ") + ".").slice(0, 500) : "",
+    });
   };
 
   const nameOk = form.name.trim().length > 0;
   const emailOk = EMAIL_OK.test(form.email.trim());
+  const packOk = form.packaging !== "";
   const base = import.meta.env.BASE_URL;
 
   const submit = () => {
@@ -396,6 +449,11 @@ export function BetaSignup() {
     if (!nameOk || !emailOk) {
       setFolded((f) => f.filter((x) => x !== 1)); // the name and email are in part 1
       document.querySelector(".sv")?.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    if (!packOk) {
+      setFolded((f) => f.filter((x) => x !== LAST_PART)); // the packaging question is in the last part
+      requestAnimationFrame(() => page.current?.querySelector(`[data-part="${LAST_PART}"]`)?.scrollIntoView({ block: "start", behavior: "smooth" }));
       return;
     }
     if (busy) return;
@@ -435,10 +493,30 @@ export function BetaSignup() {
     <div className="sv" ref={page}>
       <main className={"sv-wrap" + (done ? "" : " split")}>
         <div className="sv-top">
-          <a className="sv-home" href={base}>
-            Smoother Roads
-          </a>
-          <h1>{done ? (done === "ok" ? "You're on the list" : "You're already on the list") : "Smoother Roads beta sign-up"}</h1>
+          {done ? (
+            <>
+              <a className="sv-home" href={base}>
+                Smoother Roads
+              </a>
+              <h1>{done === "ok" ? "You're on the list" : "You're already on the list"}</h1>
+            </>
+          ) : (
+            <div className="sv-head">
+              <div>
+                <a className="sv-home" href={base}>
+                  Smoother Roads
+                </a>
+                <h1>Smoother Roads beta sign-up</h1>
+                <p>
+                  The beta is an early copy of Smoother Roads 1.0.0. One download gives you everything below: the new free vehicles, Street GPS and the
+                  locations. Sign up and I'll email it to you.
+                </p>
+              </div>
+              <div className="sv-cat-box">
+                <img className="sv-cat" src={logoFull} alt="" />
+              </div>
+            </div>
+          )}
           {done ? (
             <>
               <p>
@@ -458,17 +536,7 @@ export function BetaSignup() {
               </div>
             </>
           ) : (
-            <>
-              <p>
-                The beta is an early copy of Smoother Roads 1.0.0. One download gives you everything below: the new free vehicles, Street GPS
-                and the locations. Sign up and I'll email it to you. Click any picture to see it larger.
-              </p>
-              <WhatYouGet />
-              <div className="sv-box">
-                <h2>Only your name and email are needed.</h2>
-                <p>The other questions are optional. They help me decide how to package the release.</p>
-              </div>
-            </>
+            <WhatYouGet />
           )}
         </div>
 
@@ -485,11 +553,11 @@ export function BetaSignup() {
             }}
           >
             <Part n={1} {...fold(1)} title="About you">
-              <Question n={q()} title="Your name or handle" tag="Required">
+              <Question n={q()} title="Your name or handle" tag="Required" required>
                 <input type="text" maxLength={60} autoComplete="nickname" value={form.name} onChange={(e) => set({ name: e.target.value })} />
                 {tried && !nameOk && <p className="sv-err">Please enter a name or handle.</p>}
               </Question>
-              <Question n={q()} title="Your email" tag="Required" hint="Only used to send you the beta. It is never shown on the site or shared.">
+              <Question n={q()} title="Your email" tag="Required" required hint="Only used to send you the beta. It is never shown on the site or shared.">
                 <input
                   type="text"
                   inputMode="email"
@@ -514,33 +582,38 @@ export function BetaSignup() {
 
             <Part n={2} {...fold(2)} title="What you'll use">
               <Question n={q()} title="Which parts of the mod do you plan on using?" tag="Choose any">
-                <Choices name="interests" options={INTERESTS} value={form.interests} onChange={(id) => any("interests", id)} />
+                <Choices
+                  name="interests"
+                  options={INTERESTS}
+                  value={form.interests}
+                  onChange={(id) => {
+                    // un-ticking Street GPS takes its follow-up answers with it
+                    if (id === "gps" && form.interests.includes("gps"))
+                      set({
+                        interests: form.interests.filter((x) => x !== "gps"),
+                        activities: form.activities.filter((x) => !GPS_USES.some((g) => g.id === x)),
+                      });
+                    else any("interests", id);
+                  }}
+                />
               </Question>
+              {form.interests.includes("gps") && (
+                <Question n={q()} title="What do you plan on using Street GPS for?" tag="Choose any">
+                  <Choices name="gps_uses" options={GPS_USES} value={form.activities} onChange={(id) => any("activities", id)} />
+                </Question>
+              )}
               <Question n={q()} title="Which activities interest you the most?" tag="Choose any">
-                <Choices
-                  name="activities"
-                  options={ACTIVITIES.filter((x) => !x.id.startsWith("own-"))}
-                  value={form.activities}
-                  onChange={(id) => any("activities", id)}
-                />
-              </Question>
-              <Question
-                n={q()}
-                title="Do you plan on saving your own places or creating your own routes?"
-                tag="Choose any"
-                hint="Street GPS comes with places and routes already made. You can also add your own."
-              >
-                <Choices
-                  name="activities_own"
-                  options={ACTIVITIES.filter((x) => x.id.startsWith("own-"))}
-                  value={form.activities}
-                  onChange={(id) => any("activities", id)}
-                />
+                <Choices name="activities" options={ACTIVITIES} value={form.activities} onChange={(id) => any("activities", id)} />
               </Question>
               <Question n={q()} title="Which vehicles are you most likely going to use?" tag="Choose any">
                 <VehiclePick name="vehicles_use" value={form.vehicles_use} onChange={(v) => set({ vehicles_use: v })} />
               </Question>
-              <Question n={q()} title="Which are you most excited to try?" tag={`Up to ${TOP_VEHICLES}`} hint={`Your top ${TOP_VEHICLES}, in no particular order.`}>
+              <Question
+                n={q()}
+                title="Which are you most excited to try?"
+                tag={`Up to ${TOP_VEHICLES}`}
+                hint={`Your top ${TOP_VEHICLES}, in no particular order.`}
+              >
                 <VehiclePick name="vehicles_top" max={TOP_VEHICLES} value={form.vehicles_top} onChange={(v) => set({ vehicles_top: v })} />
               </Question>
               <Question n={q()} title="Any other vehicles you'd like to see in the future?" tag="Free text">
@@ -550,13 +623,22 @@ export function BetaSignup() {
 
             <Part n={3} {...fold(3)} title="Locations" lead="Click a dot on the map or a name under it.">
               <Question n={q()} title="Which locations do you expect to explore?" tag="Choose any" hint="These are the locations in the beta.">
-                <LocationPick label="Locations you expect to explore" places={places.beta} value={form.locations_explore} onChange={(v) => set({ locations_explore: v })} />
+                <LocationPick
+                  label="Locations you expect to explore"
+                  places={places.beta}
+                  value={form.locations_explore}
+                  onChange={(v) => set({ locations_explore: v })}
+                />
                 <div className="sv-opts">
                   <label className="sv-opt">
                     <input
                       type="checkbox"
                       checked={own}
-                      onChange={() => set({ locations_explore: own ? form.locations_explore.filter((x) => x !== OWN_PLACES) : [...form.locations_explore, OWN_PLACES] })}
+                      onChange={() =>
+                        set({
+                          locations_explore: own ? form.locations_explore.filter((x) => x !== OWN_PLACES) : [...form.locations_explore, OWN_PLACES],
+                        })
+                      }
                     />
                     <span>
                       Places of my own
@@ -593,17 +675,29 @@ export function BetaSignup() {
               </Question>
             </Part>
 
-            <Part n={4} {...fold(4)} title="How the mod should be offered" lead="1.0.0 will have locations, Street GPS and vehicles. I haven't decided how to package them.">
-              <Question n={q()} title="Which would you prefer?" tag="Choose one">
+            <Part
+              n={4}
+              {...fold(4)}
+              title="How the mod should be offered"
+              lead="1.0.0 will have locations, Street GPS and vehicles. I haven't decided how to package them."
+            >
+              <Question n={q()} title="Which would you prefer?" tag="Required" required>
                 {/* a different answer starts its "why" again: the suggested reasons belong to one answer */}
                 <Choices name="packaging" options={PACKAGING} value={form.packaging} onChange={(id) => set({ packaging: id, packaging_why: "" })} />
+                {tried && !packOk && <p className="sv-err">Please choose one. “No preference” is fine.</p>}
               </Question>
               {why && (
                 <Question n={q()} title={why.title} tag="Pick or write">
                   {why && (
                     <div className="sv-chips" role="group" aria-label="Add to your answer">
                       {why.reasons.map((r) => (
-                        <button key={r} type="button" className={"sv-chip" + (hasReason(r) ? " on" : "")} aria-pressed={hasReason(r)} onClick={() => toggleReason(r)}>
+                        <button
+                          key={r}
+                          type="button"
+                          className={"sv-chip" + (hasReason(r) ? " on" : "")}
+                          aria-pressed={hasReason(r)}
+                          onClick={() => toggleReason(r)}
+                        >
                           {r}
                         </button>
                       ))}
@@ -621,8 +715,13 @@ export function BetaSignup() {
               <button className="sv-btn" disabled={busy}>
                 {busy ? "Sending…" : "Sign up for the beta"}
               </button>
-              <p className={error || (tried && (!nameOk || !emailOk)) ? "sv-err" : ""}>
-                {error || (tried && (!nameOk || !emailOk) ? "Please fill in your name and a valid email first." : "I'll email the download to the address above.")}
+              <p className={error || (tried && (!nameOk || !emailOk || !packOk)) ? "sv-err" : ""}>
+                {error ||
+                  (tried && (!nameOk || !emailOk)
+                    ? "Please fill in your name and a valid email first."
+                    : tried && !packOk
+                      ? "Please answer “Which would you prefer?” first."
+                      : "I'll email the download to the address above.")}
               </p>
             </div>
           </form>
