@@ -63,6 +63,18 @@ export const PACKAGING: { id: Packaging; label: string; hint: string; folders?: 
   { id: "no-preference", label: "No preference", hint: "" },
 ];
 
+// "Why three folders?" / "Why one folder?": reasons to click, added to the free text
+export const PACKAGING_WHY: Partial<Record<Packaging, { title: string; reasons: string[] }>> = {
+  three: {
+    title: "Why three folders?",
+    reasons: ["I only want some of the parts", "Saves disk space", "Smaller updates", "Easier to remove one part", "I already have vehicles", "I don't need the GPS"],
+  },
+  one: {
+    title: "Why one folder?",
+    reasons: ["Simpler install", "One thing to update", "I want everything anyway", "Less clutter in Community", "Nothing to forget"],
+  },
+};
+
 export const INTERESTS: { id: Interest; label: string }[] = [
   { id: "vehicles", label: "Vehicles" },
   { id: "locations", label: "Locations (smoothed roads)" },

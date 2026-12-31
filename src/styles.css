@@ -1354,3 +1354,10 @@ tbody tr:hover{background:var(--soft)}
 .sv-tree-item::after{content:"";position:absolute;left:0;top:16px;width:16px;border-top:1px solid var(--line)}
 .sv-tree-item code{font:600 13.5px ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--ink);overflow-wrap:anywhere}
 .sv-tree-item i{font-style:normal;color:var(--dim);font-size:13px}
+/* suggested reasons above a free text answer (the survey's starter chips); a chosen one uses the active green */
+.sv-chips{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 -4px 30px}
+.sv-chip{font:inherit;font-size:14px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:99px;padding:4px 13px;cursor:pointer}
+.sv-chip:hover{border-color:var(--acc)}
+.sv-chip:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.sv-chip.on{background:#17443a;border:2px solid #7fd6bb;color:#d9fbef;padding:3px 12px}
+@media (max-width:760px){ .sv-chips{margin-left:0} }

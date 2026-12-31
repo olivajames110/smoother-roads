@@ -4,6 +4,7 @@ import {
   EMAIL_OK,
   INTERESTS,
   PACKAGING,
+  PACKAGING_WHY,
   sendSignup,
   SIM_TIMES,
   USED_BEFORE,
@@ -144,14 +145,27 @@ export function BetaSignup() {
     const y = mouseY.current;
     mouseY.current = null;
     if (!(target instanceof HTMLInputElement) || target.type !== "radio" || y == null) return;
-    const all = Array.from(page.current?.querySelectorAll("fieldset.sv-q") ?? []);
-    const next = all[all.indexOf(target.closest("fieldset.sv-q")!) + 1];
-    const el = next?.querySelector("label, input, textarea");
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    if (!r.height) return;
-    const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
-    page.current?.scrollBy({ top: r.top + r.height / 2 - y, behavior: smooth ? "smooth" : "auto" });
+    // after the page has redrawn: an answer can add or remove the question that follows it
+    requestAnimationFrame(() => {
+      const all = Array.from(page.current?.querySelectorAll("fieldset.sv-q") ?? []);
+      const next = all[all.indexOf(target.closest("fieldset.sv-q")!) + 1];
+      const el = next?.querySelector("label, .sv-chip, input, textarea");
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      if (!r.height) return;
+      const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+      page.current?.scrollBy({ top: r.top + r.height / 2 - y, behavior: smooth ? "smooth" : "auto" });
+    });
+  };
+
+  // "Why three folders?" / "Why one folder?": a click on a reason adds it to the text (a second click takes it out again)
+  const why = PACKAGING_WHY[form.packaging];
+  const noWhy = form.packaging === "no-preference";
+  const parts = () => form.packaging_why.split(/\s*[.;]\s+|\s*\n+\s*/).map((s) => s.trim().replace(/\.$/, "")).filter(Boolean);
+  const hasReason = (r: string) => parts().some((p) => p.toLowerCase() === r.toLowerCase());
+  const toggleReason = (r: string) => {
+    const list = hasReason(r) ? parts().filter((p) => p.toLowerCase() !== r.toLowerCase()) : [...parts(), r];
+    set({ packaging_why: list.length ? (list.join(". ") + ".").slice(0, 500) : "" });
   };
 
   const nameOk = form.name.trim().length > 0;
@@ -258,15 +272,27 @@ export function BetaSignup() {
 
             <Part n={2} title="How the mod should be offered" lead="1.0.0 will have locations, Street GPS and vehicles. I haven't decided how to package them.">
               <Question n={6} title="Which would you prefer?" tag="Choose one">
-                <Choices name="packaging" options={PACKAGING} value={form.packaging} onChange={(id) => set({ packaging: id })} />
+                {/* a different answer starts its "why" again: the suggested reasons belong to one answer */}
+                <Choices name="packaging" options={PACKAGING} value={form.packaging} onChange={(id) => set({ packaging: id, packaging_why: "" })} />
               </Question>
-              <Question n={7} title="Why that one?" tag="Free text">
-                <textarea rows={3} maxLength={500} value={form.packaging_why} onChange={(e) => set({ packaging_why: e.target.value })} />
-              </Question>
-              <Question n={8} title="What are you most interested in?" tag="Choose any">
+              {form.packaging !== "no-preference" && (
+                <Question n={7} title={why?.title ?? "Why that one?"} tag={why ? "Pick or write" : "Free text"}>
+                  {why && (
+                    <div className="sv-chips" role="group" aria-label="Add to your answer">
+                      {why.reasons.map((r) => (
+                        <button key={r} type="button" className={"sv-chip" + (hasReason(r) ? " on" : "")} aria-pressed={hasReason(r)} onClick={() => toggleReason(r)}>
+                          {r}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <textarea rows={3} maxLength={500} value={form.packaging_why} onChange={(e) => set({ packaging_why: e.target.value })} />
+                </Question>
+              )}
+              <Question n={noWhy ? 7 : 8} title="What are you most interested in?" tag="Choose any">
                 <Choices name="interests" options={INTERESTS} value={form.interests} onChange={(id) => any("interests", id)} />
               </Question>
-              <Question n={9} title="Anything else?" tag="Free text">
+              <Question n={noWhy ? 8 : 9} title="Anything else?" tag="Free text">
                 <textarea rows={3} maxLength={1000} value={form.note} onChange={(e) => set({ note: e.target.value })} />
               </Question>
             </Part>
