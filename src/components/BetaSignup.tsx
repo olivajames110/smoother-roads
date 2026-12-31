@@ -332,7 +332,7 @@ function WhatYouGet() {
       shots: [{ thumb: streetGps, full: streetGps, caption: "Street GPS" }],
     },
     {
-      title: "Locations",
+      title: "Improved Locations",
       text: "Cities, towns and mountain roads where the broken scanned streets are replaced with a smooth, drivable surface. Buildings stay as they are.",
       shots: [
         {
