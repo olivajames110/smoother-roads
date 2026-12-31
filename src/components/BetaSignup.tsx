@@ -478,7 +478,12 @@ export function BetaSignup() {
                 </div>
               </Question>
               {own && (
-                <Question n={q()} title="If you don't mind sharing, what type of places?" tag="Free text">
+                <Question
+                  n={q()}
+                  title="If you don't mind sharing, what type of places?"
+                  tag="Free text"
+                  hint="Keep it general, like “the town I grew up in” or “a coast road I know”. Please don't give your address or anyone else's, or anything so specific that you wouldn't want a stranger to have it."
+                >
                   <textarea rows={2} maxLength={500} value={form.locations_own} onChange={(e) => set({ locations_own: e.target.value })} />
                 </Question>
               )}
