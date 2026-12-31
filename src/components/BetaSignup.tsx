@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   CONTROLS,
   EMAIL_OK,
@@ -110,6 +110,24 @@ export function BetaSignup() {
     set({ [k]: list.includes(id) ? list.filter((x) => x !== id) : [...list, id] } as Partial<SignupForm>);
   };
 
+  // As in the survey: after a one-answer question is clicked with the mouse, the page scrolls so the next question's
+  // first answer lands under the mouse (not after a keyboard choice)
+  const page = useRef<HTMLDivElement>(null);
+  const mouseY = useRef<number | null>(null);
+  const toNext = (target: EventTarget) => {
+    const y = mouseY.current;
+    mouseY.current = null;
+    if (!(target instanceof HTMLInputElement) || target.type !== "radio" || y == null) return;
+    const all = Array.from(page.current?.querySelectorAll("fieldset.sv-q") ?? []);
+    const next = all[all.indexOf(target.closest("fieldset.sv-q")!) + 1];
+    const el = next?.querySelector("label, input, textarea");
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    if (!r.height) return;
+    const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    page.current?.scrollBy({ top: r.top + r.height / 2 - y, behavior: smooth ? "smooth" : "auto" });
+  };
+
   const nameOk = form.name.trim().length > 0;
   const emailOk = EMAIL_OK.test(form.email.trim());
   const base = import.meta.env.BASE_URL;
@@ -133,7 +151,7 @@ export function BetaSignup() {
   };
 
   return (
-    <div className="sv">
+    <div className="sv" ref={page}>
       <main className="sv-wrap">
         <div className="sv-top">
           <a className="sv-home" href={base}>
@@ -176,6 +194,9 @@ export function BetaSignup() {
           <form
             className="sv-form"
             noValidate
+            onMouseDown={(e) => (mouseY.current = e.clientY)}
+            onKeyDown={() => (mouseY.current = null)}
+            onChange={(e) => toNext(e.target)}
             onSubmit={(e) => {
               e.preventDefault();
               submit();
