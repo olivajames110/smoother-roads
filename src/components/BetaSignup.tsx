@@ -886,7 +886,7 @@ export function BetaSignup() {
                     ? "Please fill in your name and a valid email first."
                     : tried && !packOk
                       ? "Please answer “What should be inside the zip you download?” first."
-                      : "The beta isn't ready yet. I'll email it to the address above when it is.")}
+                      : "I'll email the beta to the address above once it's ready.")}
               </p>
             </div>
           </form>
