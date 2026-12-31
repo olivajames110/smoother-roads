@@ -632,7 +632,7 @@ export function BetaSignup() {
               <div>
                 <h1>Smoother Roads Beta Sign-Up</h1>
                 <p>
-                  Sign up and I'll email you an early copy of version 1.0.0, with everything below.
+                  The beta isn't ready yet. Sign up to show your interest, and I'll email you an early copy of version 1.0.0, with everything below, as soon as it is.
                 </p>
               </div>
               <div className="sv-cat-box">
@@ -644,13 +644,13 @@ export function BetaSignup() {
             <>
               <p>
                 {done === "ok"
-                  ? "Thank you for signing up. I'll email the beta download to "
-                  : "This email address was signed up before. The beta download goes to "}
+                  ? "Thank you for signing up. The beta isn't ready yet; when it is, I'll email the download to "
+                  : "This email address was signed up before. When the beta is ready, the download goes to "}
                 <b>{form.email.trim()}</b>.
               </p>
               <div className="sv-box">
                 <h2>What happens next</h2>
-                <p>The email comes from me personally, so it can take a little while. Check your spam folder too.</p>
+                <p>The beta is still being finished, so there is nothing to download yet. When it is ready I'll email it to you personally. Check your spam folder too.</p>
               </div>
               <div className="sv-send">
                 <a className="sv-btn" href={base}>
@@ -886,7 +886,7 @@ export function BetaSignup() {
                     ? "Please fill in your name and a valid email first."
                     : tried && !packOk
                       ? "Please answer “What should be inside the zip you download?” first."
-                      : "I'll email the download to the address above.")}
+                      : "The beta isn't ready yet. I'll email it to the address above when it is.")}
               </p>
             </div>
           </form>
