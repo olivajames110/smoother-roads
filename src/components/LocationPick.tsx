@@ -4,10 +4,33 @@ import type { BetaPlace } from "../lib/beta";
 
 const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-/** Pick locations on a small world map (one dot each) and by name; both show the same choice.
- *  Without `search` every name is listed under the map, grouped by country.
- *  With `search` the names are not listed: a search box suggests them while typing, the chosen ones show as chips, and a
- *  name that is not on the list can be added as typed (custom / onCustom). */
+interface Found {
+  name: string; // "Lisbon, Portugal"
+  where: string; // "City" / "Region" / "Country"
+}
+
+/** Places anywhere in the world for what was typed (Photon, the OpenStreetMap search-as-you-type service; no key needed). */
+async function findPlaces(q: string, signal: AbortSignal): Promise<Found[]> {
+  const layers = ["city", "locality", "district", "county", "state", "country"].map((l) => "&layer=" + l).join("");
+  const res = await fetch("https://photon.komoot.io/api/?limit=6&lang=en" + layers + "&q=" + encodeURIComponent(q), { signal });
+  if (!res.ok) return [];
+  const json: { features: { properties: { name?: string; state?: string; country?: string; type?: string } }[] } = await res.json();
+  const out: Found[] = [];
+  for (const f of json.features ?? []) {
+    const p = f.properties;
+    if (!p.name) continue;
+    const name = [p.name, p.state, p.country].filter((x, i, a) => x && a.indexOf(x) === i).join(", ").slice(0, 80);
+    const where = p.type === "country" ? "Country" : p.type === "state" || p.type === "county" ? "Region" : "City or town";
+    if (!out.some((o) => o.name === name)) out.push({ name, where });
+  }
+  return out;
+}
+
+/** Pick locations by name.
+ *  Without `search`: a small world map (one dot each) with every name listed under it, grouped by country; both show the
+ *  same choice.
+ *  With `search`: no map and no list. A search box suggests places while typing: the ones on the list first, then places
+ *  anywhere in the world; the chosen ones show as chips. A place that is not on the list goes into custom / onCustom. */
 export function LocationPick({
   places,
   value,
@@ -56,21 +79,35 @@ export function LocationPick({
       .slice(0, 8);
   }, [typed, places, value]);
   const canAdd = !!onCustom && typed.length > 1 && !places.some((p) => plain(p.short) === plain(typed)) && !custom.some((c) => plain(c) === plain(typed));
-  const rows = matches.length + (canAdd ? 1 : 0);
+
+  // places from anywhere, a moment after the typing stops
+  const [found, setFound] = useState<Found[]>([]);
+  useEffect(() => {
+    setFound([]);
+    if (!search || typed.length < 3) return;
+    const stop = new AbortController();
+    const t = setTimeout(() => findPlaces(typed, stop.signal).then(setFound, () => {}), 250);
+    return () => {
+      clearTimeout(t);
+      stop.abort();
+    };
+  }, [typed, search]);
+  const world = found.filter((f) => !custom.includes(f.name) && !matches.some((m) => plain(f.name).startsWith(plain(m.short) + ",") || plain(f.name) === plain(m.short)));
+  const rows = matches.length + world.length + (canAdd ? 1 : 0);
 
   const choose = (i: number) => {
     if (i < matches.length) {
       toggle(matches[i].id);
-      const p = matches[i];
-      map.current?.flyTo([p.lat, p.lon], Math.max(map.current.getZoom(), 4), { duration: 0.6 });
-    } else if (canAdd) onCustom!([...custom, typed.slice(0, 60)]);
+    } else if (i < matches.length + world.length) onCustom?.([...custom, world[i - matches.length].name]);
+    else if (canAdd) onCustom!([...custom, typed.slice(0, 60)]);
     else return;
     setText("");
     setAt(0);
   };
 
   useEffect(() => {
-    const m = L.map(el.current!, { zoomControl: false, attributionControl: false, worldCopyJump: true, minZoom: 1, scrollWheelZoom: false });
+    if (!el.current) return; // no map with the search box
+    const m = L.map(el.current, { zoomControl: false, attributionControl: false, worldCopyJump: true, minZoom: 1, scrollWheelZoom: false });
     L.control.zoom({ position: "topright" }).addTo(m);
     L.control.attribution({ position: "bottomright", prefix: false }).addTo(m);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -120,7 +157,7 @@ export function LocationPick({
             aria-expanded={open && rows > 0}
             aria-label={label + ": search"}
             autoComplete="off"
-            placeholder="Search a city, town or country"
+            placeholder="Start typing a city, town or country"
             value={text}
             onChange={(e) => {
               setText(e.target.value);
@@ -144,20 +181,29 @@ export function LocationPick({
               {matches.map((p, i) => (
                 <li key={p.id} role="option" aria-selected={i === at} className={i === at ? "on" : ""} onMouseEnter={() => setAt(i)} onMouseDown={(e) => (e.preventDefault(), choose(i))}>
                   {p.short}
-                  <small>{p.country}</small>
+                  <small>{p.country} · already requested</small>
                 </li>
               ))}
+              {world.map((f, k) => {
+                const i = matches.length + k;
+                return (
+                  <li key={f.name} role="option" aria-selected={i === at} className={i === at ? "on" : ""} onMouseEnter={() => setAt(i)} onMouseDown={(e) => (e.preventDefault(), choose(i))}>
+                    {f.name}
+                    <small>{f.where}</small>
+                  </li>
+                );
+              })}
               {canAdd && (
-                <li role="option" aria-selected={at === matches.length} className={at === matches.length ? "on" : ""} onMouseEnter={() => setAt(matches.length)} onMouseDown={(e) => (e.preventDefault(), choose(matches.length))}>
+                <li role="option" aria-selected={at === rows - 1} className={at === rows - 1 ? "on" : ""} onMouseEnter={() => setAt(rows - 1)} onMouseDown={(e) => (e.preventDefault(), choose(rows - 1))}>
                   Add “{typed}”
-                  <small>Not on the list yet</small>
+                  <small>As typed</small>
                 </li>
               )}
             </ul>
           )}
         </div>
       )}
-      <div ref={el} className="sv-lmap" aria-label={label + ": map"} />
+      {!search && <div ref={el} className="sv-lmap" aria-label={label + ": map"} />}
       {search ? (
         (chosen.length > 0 || custom.length > 0) && (
           <div className="sv-picked">
@@ -188,7 +234,7 @@ export function LocationPick({
           </div>
         ))
       )}
-      {places.length === 0 && <p className="sv-hint">Loading the locations…</p>}
+      {!search && places.length === 0 && <p className="sv-hint">Loading the locations…</p>}
     </div>
   );
 }

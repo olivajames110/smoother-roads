@@ -132,8 +132,10 @@ function Question({
   tag,
   hint,
   required,
+  boxed,
   children,
 }: {
+  boxed?: boolean; // in its own outlined panel, where several questions in a row look alike
   n: number;
   title: string;
   tag: string;
@@ -142,7 +144,7 @@ function Question({
   children: ReactNode;
 }) {
   return (
-    <fieldset className="sv-q">
+    <fieldset className={"sv-q" + (boxed ? " boxed" : "")}>
       <legend>
         <span className="sv-qn">{n}</span>
         <span className="sv-qt">
@@ -635,14 +637,15 @@ export function BetaSignup() {
             </Part>
 
             <Part n={3} {...fold(3)} title="Locations" lead="Click a dot on the map or a name under it.">
-              <Question n={q()} title="Which locations do you expect to explore?" tag="Choose any" hint="These are the locations in the beta.">
+              <Question boxed n={q()} title="Which locations do you expect to explore?" tag="Choose any" hint="These are the locations in the beta.">
                 <LocationPick
                   label="Locations you expect to explore"
                   places={places.beta}
                   value={form.locations_explore}
                   onChange={(v) => set({ locations_explore: v })}
                 />
-                <div className="sv-opts">
+                <div className="sv-opts sv-own">
+                  <h4>Not on the list?</h4>
                   <label className="sv-opt">
                     <input
                       type="checkbox"
@@ -662,6 +665,7 @@ export function BetaSignup() {
               </Question>
               {own && (
                 <Question
+                  boxed
                   n={q()}
                   title="If you don't mind sharing, what type of places?"
                   tag="Free text"
@@ -671,10 +675,11 @@ export function BetaSignup() {
                 </Question>
               )}
               <Question
+                boxed
                 n={q()}
                 title="Which locations do you wish to see in the future?"
-                tag="Choose any"
-                hint="Search for a place, or click a dot on the map: the dots are places people have already requested. A place that isn't there yet can be added from the search."
+                tag="Add any"
+                hint="Start typing and pick a place from the suggestions. Add as many as you like."
               >
                 <LocationPick
                   search
@@ -682,8 +687,8 @@ export function BetaSignup() {
                   places={places.wish}
                   value={form.locations_wish}
                   onChange={(v) => set({ locations_wish: v })}
-                  custom={form.locations_wish_other ? form.locations_wish_other.split(", ") : []}
-                  onCustom={(v) => set({ locations_wish_other: v.join(", ").slice(0, 500) })}
+                  custom={form.locations_wish_other ? form.locations_wish_other.split("; ") : []}
+                  onCustom={(v) => set({ locations_wish_other: v.join("; ").slice(0, 500) })}
                 />
               </Question>
             </Part>
