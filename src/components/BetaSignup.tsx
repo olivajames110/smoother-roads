@@ -632,7 +632,7 @@ export function BetaSignup() {
               <div>
                 <h1>Smoother Roads Beta Sign-Up</h1>
                 <p>
-                  The beta isn't ready yet. Sign up to show interest and I'll email you everything below once it is.
+                  Sign up to show interest, and I'll email you everything below once the beta is ready.
                 </p>
               </div>
               <div className="sv-cat-box">
