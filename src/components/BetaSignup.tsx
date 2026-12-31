@@ -482,7 +482,7 @@ export function BetaSignup() {
                   n={q()}
                   title="If you don't mind sharing, what type of places?"
                   tag="Free text"
-                  hint="Keep it general, like “the town I grew up in” or “a coast road I know”. Please don't give your address or anyone else's, or anything so specific that you wouldn't want a stranger to have it."
+                  hint="Keep it general, like “the town I grew up in” or “a coast road I know”. Please don't give your address or anyone else's. If you wouldn't post it on a public forum for privacy reasons, don't tell me either."
                 >
                   <textarea rows={2} maxLength={500} value={form.locations_own} onChange={(e) => set({ locations_own: e.target.value })} />
                 </Question>
