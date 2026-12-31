@@ -517,7 +517,25 @@ export function BetaSignup() {
                 <Choices name="interests" options={INTERESTS} value={form.interests} onChange={(id) => any("interests", id)} />
               </Question>
               <Question n={q()} title="Which activities interest you the most?" tag="Choose any">
-                <Choices name="activities" options={ACTIVITIES} value={form.activities} onChange={(id) => any("activities", id)} />
+                <Choices
+                  name="activities"
+                  options={ACTIVITIES.filter((x) => !x.id.startsWith("own-"))}
+                  value={form.activities}
+                  onChange={(id) => any("activities", id)}
+                />
+              </Question>
+              <Question
+                n={q()}
+                title="Do you plan on saving your own places or creating your own routes?"
+                tag="Choose any"
+                hint="Street GPS comes with places and routes already made. You can also add your own."
+              >
+                <Choices
+                  name="activities_own"
+                  options={ACTIVITIES.filter((x) => x.id.startsWith("own-"))}
+                  value={form.activities}
+                  onChange={(id) => any("activities", id)}
+                />
               </Question>
               <Question n={q()} title="Which vehicles are you most likely going to use?" tag="Choose any">
                 <VehiclePick name="vehicles_use" value={form.vehicles_use} onChange={(v) => set({ vehicles_use: v })} />

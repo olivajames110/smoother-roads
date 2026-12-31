@@ -23,7 +23,7 @@ export type UsedBefore = "" | "no" | "locations" | "locations-gps";
 export type Packaging = "" | "one" | "three" | "no-preference";
 export type Interest = "locations" | "gps" | "vehicles";
 export type Vehicle = "sport-bike" | "roadster" | "rally-car" | "atv" | "atc" | "go-kart";
-export type Activity = "places" | "routes" | "hill-climbs" | "free-drive";
+export type Activity = "places" | "routes" | "hill-climbs" | "free-drive" | "own-places" | "own-routes"; // the last two: supabase/042
 export type SignupStatus = "new" | "sent";
 
 export interface SignupForm {
@@ -119,10 +119,12 @@ export const TOP_VEHICLES = 3;
 
 // What there is to do in the mod (the Street GPS lists), each with a line saying what it means
 export const ACTIVITIES: { id: Activity; label: string; hint: string }[] = [
-  { id: "places", label: "Places", hint: "Landmarks and spots worth visiting. Pick one in Street GPS, then teleport there or get directions." },
+  { id: "places", label: "Places", hint: "Landmarks and spots worth visiting, already picked out and saved for you in every location. Choose one in Street GPS, then teleport there or get directions." },
   { id: "routes", label: "Routes", hint: "Hand-picked short drives with a start and an end, set at the best time of day." },
-  { id: "hill-climbs", label: "Hill Climbs", hint: "One mountain road, smooth from the base to the top." },
+  { id: "hill-climbs", label: "Hill Climbs", hint: "One mountain road, smooth from the base to the top, like Pikes Peak, Mt. Fuji and Stelvio Pass." },
   { id: "free-drive", label: "Free driving", hint: "No plan: spawn in a town or city and drive wherever you like." },
+  { id: "own-places", label: "Saving my own places", hint: "Save any spot you find as a favorite, then come back to it with one click." },
+  { id: "own-routes", label: "Creating my own routes", hint: "Set your own start and end, and drive it with turn-by-turn directions." },
 ];
 
 // ---- locations on the form ----
