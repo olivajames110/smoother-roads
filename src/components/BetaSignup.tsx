@@ -327,8 +327,8 @@ function WhatYouGet() {
       })),
     },
     {
-      title: "Street GPS",
-      text: "A satnav in a window on the toolbar: turn-by-turn directions on a live map, places and hand-picked routes in every location, and one-click teleport.",
+      title: "Street GPS With Locations",
+      text: "A satnav in a window on the toolbar with every location built in: pick a city, place, route or hill climb and teleport there with one click, or follow turn-by-turn directions on a live map.",
       shots: [{ thumb: streetGps, full: streetGps, caption: "Street GPS" }],
     },
     {
