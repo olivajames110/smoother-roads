@@ -27,6 +27,9 @@ function areaPages(): Plugin {
       // the Vote page: /smoother-roads/vote
       mkdirSync(join(dist, "vote"), { recursive: true });
       copyFileSync(index, join(dist, "vote", "index.html"));
+      // the beta sign-up form: /smoother-roads/beta (a normal 200, so the link in the flightsim.to listing previews)
+      mkdirSync(join(dist, "beta"), { recursive: true });
+      copyFileSync(index, join(dist, "beta", "index.html"));
       const { areas } = JSON.parse(readFileSync("public/areas.json", "utf8")) as { areas: { id: string; name: string }[] };
       const count = new Map<string, number>();
       for (const a of areas) count.set(clean(a.name), (count.get(clean(a.name)) ?? 0) + 1);

@@ -92,3 +92,8 @@ export function syncPath(area: Area | undefined, areas: Area[], push: boolean) {
 // /smoother-roads/reports: the admin's page of smoothing requests sent from the Street GPS (its own page, see main.tsx)
 export const isReportsPath = () =>
   location.pathname.startsWith(BASE) && location.pathname.slice(BASE.length).replace(/\/+$/, "").toLowerCase() === "reports";
+
+// /smoother-roads/beta: the beta sign-up form; /smoother-roads/beta-requests: the admin's list of sign-ups (own pages, see main.tsx)
+const pagePath = () => (location.pathname.startsWith(BASE) ? location.pathname.slice(BASE.length).replace(/\/+$/, "").toLowerCase() : "");
+export const isBetaPath = () => pagePath() === "beta";
+export const isBetaRequestsPath = () => pagePath() === "beta-requests";
