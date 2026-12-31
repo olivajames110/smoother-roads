@@ -13,6 +13,8 @@ import {
   loadBetaPlaces,
   OWN_PLACES,
   PACKAGING,
+  PLAY_FREQUENCIES,
+  ROAD_TYPES,
   setSignupStatus,
   SIM_TIMES,
   USED_BEFORE,
@@ -45,6 +47,7 @@ function FullAnswers({ r, place, onClose }: { r: Signup; place: (id: string) => 
         ["What do you drive with?", many(CONTROLS, r.controls)],
         ["Have you used Smoother Roads before?", r.used_before && labelOf(USED_BEFORE, r.used_before)],
         ["How long have you used Microsoft Flight Simulator 2024?", r.sim_time && labelOf(SIM_TIMES, r.sim_time)],
+        ["How often do you play Microsoft Flight Simulator?", r.play_frequency && labelOf(PLAY_FREQUENCIES, r.play_frequency)],
       ],
     },
     {
@@ -53,7 +56,7 @@ function FullAnswers({ r, place, onClose }: { r: Signup; place: (id: string) => 
         ["Which parts of the mod do you plan on using?", many(INTERESTS, r.interests)],
         ["What do you plan on using Street GPS for?", [many(GPS_USES, acts), r.gps_other && "“" + r.gps_other + "”"].filter(Boolean).join(": ")],
         ["Which activities interest you the most?", many(ACTIVITIES, acts)],
-        ["Which vehicles are you most likely going to use?", many(VEHICLES, r.vehicles_use)],
+        ["Which of these vehicles can you picture yourself using frequently?", many(VEHICLES, r.vehicles_use)],
         ["Which are you most excited to try?", many(VEHICLES, r.vehicles_top)],
         ["Any other vehicles you'd like to see in the future?", r.vehicles_wish],
       ],
@@ -61,15 +64,16 @@ function FullAnswers({ r, place, onClose }: { r: Signup; place: (id: string) => 
     {
       title: "Locations",
       rows: [
+        ["What kind of roads do you most like to drive?", many(ROAD_TYPES, r.road_types)],
         ["Which locations do you expect to explore?", explore.map(place).join(", ")],
         ["If you don't mind sharing, what type of places?", r.locations_own],
         ["Which locations do you wish to see in the future?", [...(r.locations_wish ?? []).map(place), ...(r.locations_wish_other ? r.locations_wish_other.split("; ") : [])].join(" · ")],
       ],
     },
     {
-      title: "How the mod should be offered",
+      title: "How should the install work?",
       rows: [
-        ["Which would you prefer?", r.packaging && labelOf(PACKAGING, r.packaging)],
+        ["What should be inside the zip you download?", r.packaging && labelOf(PACKAGING, r.packaging)],
         ["Why?", r.packaging_why],
         ["Anything else?", r.note],
       ],
@@ -242,6 +246,8 @@ export function BetaRequests() {
     { title: "What Street GPS is for", note: "Choose any", bars: tallyOf(GPS_USES, (r) => r.activities) },
     { title: "Vehicles most likely to use", note: "Choose any", bars: tallyOf(VEHICLES, (r) => r.vehicles_use) },
     { title: "Most excited to try", note: "Up to 3 each", bars: tallyOf(VEHICLES, (r) => r.vehicles_top) },
+    { title: "How often they play", note: "Choose one", bars: tallyOf(PLAY_FREQUENCIES, (r) => (r.play_frequency ? [r.play_frequency] : [])) },
+    { title: "Roads they like to drive", note: "Choose any", bars: tallyOf(ROAD_TYPES, (r) => r.road_types) },
     { title: "Locations they expect to explore", note: "Top 10", bars: topPlaces((r) => r.locations_explore) },
     { title: "Locations wished for", note: "Top 10", bars: topPlaces((r) => r.locations_wish) },
   ];

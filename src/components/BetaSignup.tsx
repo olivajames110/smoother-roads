@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import logoFull from "../assets/logo-full.png";
-import beforeAfter from "../assets/beta/locations-before-after.jpg";
+import locAfter from "../assets/beta/locations-after.jpg";
+import locBefore from "../assets/beta/locations-before.jpg";
 import streetGps from "../assets/beta/street-gps.jpg";
 import {
   ACTIVITIES,
@@ -14,6 +15,8 @@ import {
   OWN_PLACES,
   PACKAGING,
   PACKAGING_WHY,
+  PLAY_FREQUENCIES,
+  ROAD_TYPES,
   sendSignup,
   SIM_TIMES,
   TOP_VEHICLES,
@@ -30,6 +33,7 @@ const EMPTY: SignupForm = {
   name: "",
   email: "",
   sim_time: "",
+  play_frequency: "",
   controls: [],
   used_before: "",
   packaging: "",
@@ -44,6 +48,7 @@ const EMPTY: SignupForm = {
   locations_wish: [],
   locations_wish_other: "",
   activities: [],
+  road_types: [],
   note: "",
 };
 
@@ -71,8 +76,7 @@ function answered(part: HTMLElement) {
   return `${done} of ${qs.length} answered`;
 }
 
-/** One part of the form. A finished part can be folded away: with the button at its end (which opens the next part), or
- *  by a click on its heading. A folded part keeps its answers and shows how many questions were answered. */
+/** One part of the form. A finished part can be folded away by a click on its heading. A folded part keeps its answers and shows how many questions were answered. */
 function Part({
   n,
   title,
@@ -80,7 +84,6 @@ function Part({
   children,
   open,
   onToggle,
-  onNext,
 }: {
   n: number;
   title: string;
@@ -88,7 +91,6 @@ function Part({
   children: ReactNode;
   open: boolean;
   onToggle: (summary: string) => void;
-  onNext?: (summary: string) => void;
 }) {
   const el = useRef<HTMLElement>(null);
   const [summary, setSummary] = useState("");
@@ -116,13 +118,6 @@ function Part({
       </header>
       <div className="sv-part-body" hidden={!open}>
         {children}
-        {onNext && (
-          <div className="sv-next">
-            <button type="button" className="sv-btn ghost" onClick={() => fold(onNext)}>
-              Done with this part
-            </button>
-          </div>
-        )}
       </div>
     </section>
   );
@@ -175,10 +170,10 @@ const FOLDER = (
 /** What an answer means on disk: the Community folder with the mod's folder(s) in it. */
 function FolderTree({ folders }: { folders: { name: string; inside: string }[] }) {
   return (
-    <span className="sv-tree" role="img" aria-label={"In your Community folder: " + folders.map((f) => f.name).join(", ")}>
+    <span className="sv-tree" role="img" aria-label={"Inside the zip: " + folders.map((f) => f.name).join(", ")}>
       <span className="sv-tree-root">
         {FOLDER}
-        Community
+        smoother-roads-v1.0.0.zip
       </span>
       {folders.map((f) => (
         <span key={f.name} className="sv-tree-item">
@@ -320,8 +315,56 @@ function Lightbox({ shots, at, onAt }: { shots: Shot[]; at: number; onAt: (i: nu
   );
 }
 
+/** The same street before and after, one over the other: drag the handle (or use the arrow keys) to wipe between them. */
+function BeforeAfter({ before, after }: { before: string; after: string }) {
+  const [at, setAt] = useState(50);
+  return (
+    <div className="sv-ba sv-get-pics" style={{ "--at": at + "%" } as CSSProperties}>
+      <img src={after} alt="The street after: a smooth, drivable road" draggable={false} />
+      <img className="sv-ba-before" src={before} alt="The same street before: broken, bumpy ground" draggable={false} />
+      <span className="sv-ba-tag before">Before</span>
+      <span className="sv-ba-tag after">After</span>
+      <span className="sv-ba-line" aria-hidden="true">
+        <i>‹ ›</i>
+      </span>
+      <input type="range" min={0} max={100} step={0.5} value={at} aria-label="Slide between before and after" onChange={(e) => setAt(Number(e.target.value))} />
+    </div>
+  );
+}
+
+/** Street GPS to click around in, over the page: the redesign mock-up with sample places (public/gps-demo, built by
+ *  scripts/build_gps_demo.py). Nothing in it talks to the sim or the network. */
+function GpsDemo({ onClose }: { onClose: () => void }) {
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", key);
+    const was = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", key);
+      document.body.style.overflow = was;
+    };
+  }, [onClose]);
+  return (
+    <div className="sv-vars sv-demo" role="dialog" aria-modal="true" aria-label="Street GPS interactive example" onClick={onClose}>
+      <div className="sv-demo-box" onClick={(e) => e.stopPropagation()}>
+        <header>
+          <div>
+            <strong>Street GPS: Interactive Example</strong>
+            <span>Click around. It runs on sample places here; in the sim it follows your vehicle.</span>
+          </div>
+          <button type="button" aria-label="Close" autoFocus onClick={onClose}>
+            ×
+          </button>
+        </header>
+        <iframe src={import.meta.env.BASE_URL + "gps-demo/index.html"} title="Street GPS interactive example" />
+      </div>
+    </div>
+  );
+}
+
 function WhatYouGet() {
-  const parts: { title: string; text: string; shots: Shot[] }[] = [
+  const parts: { title: string; text: string; shots: Shot[]; compare?: boolean; demo?: boolean }[] = [
     {
       title: "6 Free Sport Vehicles",
       text: "Six drivable vehicles built for these roads: a sport bike, a roadster, a rally car, a quad, a three-wheeler and a go-kart that can be swapped mid-drive.",
@@ -333,22 +376,19 @@ function WhatYouGet() {
     },
     {
       title: "Street GPS With Locations",
-      text: "A satnav in a window on the toolbar. Get turn-by-turn directions on a live map, browse every location, place, route and hill climb in the Explore tab, and save your own places and routes to come back to.",
+      text: "Get turn-by-turn directions on a live map, browse every location, place, route and hill climb in the Explore tab, and save your own places and routes to come back to.",
       shots: [{ thumb: streetGps, full: streetGps, caption: "Street GPS" }],
+      demo: import.meta.env.DEV, // the example goes public only once Jim has looked through it (public/gps-demo is not committed yet)
     },
     {
       title: "Improved Terrain & Cities",
       text: "Cities and towns where the broken scanned streets are replaced with a smooth, drivable surface, plus hill climbs like Pikes Peak, Mt. Fuji and Stelvio Pass, smoothed from the base to the top.",
-      shots: [
-        {
-          thumb: beforeAfter,
-          full: beforeAfter,
-          caption: "Locations: the same street before and after",
-        },
-      ],
+      shots: [],
+      compare: true,
     },
   ];
   const all = parts.flatMap((p) => p.shots);
+  const [demo, setDemo] = useState(false);
   // local dev only: ?shot=3 opens that picture straight away, for screenshots
   const [open, setOpen] = useState<number | null>(() => {
     const s = import.meta.env.DEV ? new URLSearchParams(location.search).get("shot") : null;
@@ -359,20 +399,37 @@ function WhatYouGet() {
       <h2>In This Mod, This Is What You'll Get</h2>
       {parts.map((p) => (
         <article key={p.title} className="sv-get-item">
-          <div className={"sv-get-pics" + (p.shots.length > 1 ? " many" : "")}>
+          {p.compare && <BeforeAfter before={locBefore} after={locAfter} />}
+          <div className={"sv-get-pics" + (p.shots.length > 1 ? " many" : "")} hidden={p.shots.length === 0}>
             {p.shots.map((s) => (
               <button key={s.thumb} type="button" className="sv-get-pic" aria-label={`Enlarge: ${s.caption}`} onClick={() => setOpen(all.indexOf(s))}>
                 <img src={s.thumb} alt="" loading="lazy" />
-                {p.shots.length > 1 && <span>{s.caption.split(":")[0]}</span>}
+                {p.shots.length > 1 && (
+                  <span>
+                    {s.caption.split(": ")[0]}
+                    <small>{s.caption.split(": ")[1]}</small>
+                  </span>
+                )}
               </button>
             ))}
           </div>
           <div>
             <h3>{p.title}</h3>
-            <p>{p.text}</p>
+            <p>
+              {p.text}
+              {p.demo && (
+                <>
+                  {" "}
+                  <button type="button" className="sv-try" onClick={() => setDemo(true)}>
+                    Try the interactive example
+                  </button>
+                </>
+              )}
+            </p>
           </div>
         </article>
       ))}
+      {demo && createPortal(<GpsDemo onClose={() => setDemo(false)} />, document.body)}
       {/* on the body, so nothing on the page (the form column, the maps) can sit over it */}
       {open != null && createPortal(<Lightbox shots={all} at={open} onAt={setOpen} />, document.body)}
     </section>
@@ -419,7 +476,7 @@ export function BetaSignup() {
   }, [viewId, done]);
 
   const set = (p: Partial<SignupForm>) => setForm((f) => ({ ...f, ...p }));
-  const any = <K extends "controls" | "interests" | "activities">(k: K, id: SignupForm[K][number]) => {
+  const any = <K extends "controls" | "interests" | "activities" | "road_types">(k: K, id: SignupForm[K][number]) => {
     const list = form[k] as string[];
     set({
       [k]: list.includes(id) ? list.filter((x) => x !== id) : [...list, id],
@@ -430,12 +487,23 @@ export function BetaSignup() {
   // first answer lands under the mouse (not after a keyboard choice)
   const page = useRef<HTMLDivElement>(null);
   const mouseY = useRef<number | null>(null);
+  // A "choose any" question jumps on only once there is nothing left to tick in it (Jim 2026-12-31): every box ticked,
+  // or the third of "up to 3". Never from the long list of location names or the own-places box.
   const toNext = (target: EventTarget) => {
     const y = mouseY.current;
     mouseY.current = null;
-    if (!(target instanceof HTMLInputElement) || target.type !== "radio" || y == null) return;
+    if (!(target instanceof HTMLInputElement) || y == null) return;
+    if (target.type === "checkbox") {
+      if (!target.checked || target.closest(".sv-locs, .sv-own")) return;
+      const boxes = Array.from(target.closest("fieldset")?.querySelectorAll<HTMLInputElement>('input[type="checkbox"]') ?? []);
+      const ticked = boxes.filter((b) => b.checked).length;
+      if (ticked < (target.name === "vehicles_top" ? TOP_VEHICLES : boxes.length)) return;
+    } else if (target.type !== "radio") return;
     // after the page has redrawn: an answer can add or remove the question that follows it
     requestAnimationFrame(() => {
+      const here = target.closest("fieldset.sv-q");
+      // the tick opened a text field in this question ("Other"): stay for it
+      if (document.activeElement instanceof HTMLTextAreaElement && here?.contains(document.activeElement)) return;
       const all = Array.from(page.current?.querySelectorAll("fieldset.sv-q") ?? []);
       const next = all[all.indexOf(target.closest("fieldset.sv-q")!) + 1];
       const el = next?.querySelector("label, .sv-chip, input, textarea");
@@ -502,14 +570,6 @@ export function BetaSignup() {
   const fold = (n: number) => ({
     open: !folded.includes(n),
     onToggle: () => setFolded((f) => (f.includes(n) ? f.filter((x) => x !== n) : [...f, n])),
-    onNext:
-      n < LAST_PART
-        ? () => {
-            setFolded((f) => [...f.filter((x) => x !== n && x !== n + 1), n]);
-            // once the part has folded, bring the next one to the top
-            requestAnimationFrame(() => page.current?.querySelector(`[data-part="${n + 1}"]`)?.scrollIntoView({ block: "start", behavior: "smooth" }));
-          }
-        : undefined,
   });
 
   // questions are numbered in the order they show (some only show after an answer)
@@ -531,13 +591,9 @@ export function BetaSignup() {
           ) : (
             <div className="sv-head">
               <div>
-                <a className="sv-home" href={base}>
-                  Smoother Roads
-                </a>
-                <h1>Smoother Roads beta sign-up</h1>
+                <h1>Smoother Roads Beta Sign-Up</h1>
                 <p>
-                  The beta is an early copy of Smoother Roads 1.0.0. One download gives you everything below: the new free vehicles, Street GPS and the
-                  locations. Sign up and I'll email it to you.
+                  Sign up and I'll email you an early copy of version 1.0.0, with everything below.
                 </p>
               </div>
               <div className="sv-cat-box">
@@ -612,7 +668,7 @@ export function BetaSignup() {
                 />
                 {tried && !emailOk && <p className="sv-err">Please enter a valid email address. The download is sent there.</p>}
               </Question>
-              <Question n={q()} title="What do you drive with?" tag="Choose any">
+              <Question n={q()} title="What do you drive with?" tag="Multi Select">
                 <Choices name="controls" options={CONTROLS} value={form.controls} onChange={(id) => any("controls", id)} />
               </Question>
               <Question n={q()} title="Have you used Smoother Roads before?" tag="Choose one">
@@ -621,10 +677,13 @@ export function BetaSignup() {
               <Question n={q()} title="How long have you used Microsoft Flight Simulator 2024?" tag="Choose one">
                 <Choices name="sim_time" options={SIM_TIMES} value={form.sim_time} onChange={(id) => set({ sim_time: id })} />
               </Question>
+              <Question n={q()} title="How often do you play Microsoft Flight Simulator?" tag="Choose one">
+                <Choices name="play_frequency" options={PLAY_FREQUENCIES} value={form.play_frequency} onChange={(id) => set({ play_frequency: id })} />
+              </Question>
             </Part>
 
             <Part n={2} {...fold(2)} title="What you'll use">
-              <Question n={q()} title="Which parts of the mod do you plan on using?" tag="Choose any">
+              <Question n={q()} title="Which parts of the mod do you plan on using?" tag="Multi Select">
                 <Choices
                   name="interests"
                   options={INTERESTS}
@@ -641,7 +700,7 @@ export function BetaSignup() {
                 />
               </Question>
               {form.interests.includes("gps") && (
-                <Question n={q()} title="What do you plan on using Street GPS for?" tag="Choose any">
+                <Question n={q()} title="What do you plan on using Street GPS for?" tag="Multi Select">
                   <Choices name="gps_uses" options={GPS_USES} value={form.activities} onChange={(id) => any("activities", id)} />
                   {form.activities.includes("gps-other") && (
                     <textarea
@@ -657,10 +716,10 @@ export function BetaSignup() {
                   )}
                 </Question>
               )}
-              <Question n={q()} title="Which activities interest you the most?" tag="Choose any">
+              <Question n={q()} title="Which activities interest you the most?" tag="Multi Select">
                 <Choices name="activities" options={ACTIVITIES} value={form.activities} onChange={(id) => any("activities", id)} />
               </Question>
-              <Question n={q()} title="Which vehicles are you most likely going to use?" tag="Choose any">
+              <Question n={q()} title="Which of these vehicles can you picture yourself using frequently?" tag="Multi Select">
                 <VehiclePick name="vehicles_use" value={form.vehicles_use} onChange={(v) => set({ vehicles_use: v })} />
               </Question>
               <Question
@@ -676,8 +735,11 @@ export function BetaSignup() {
               </Question>
             </Part>
 
-            <Part n={3} {...fold(3)} title="Locations" lead="Click a dot on the map or a name under it.">
-              <Question boxed n={q()} title="Which locations do you expect to explore?" tag="Choose any" hint="These are the locations in the beta.">
+            <Part n={3} {...fold(3)} title="Locations" lead="The kind of roads you like, and the places you want to drive.">
+              <Question boxed n={q()} title="What kind of roads do you most like to drive?" tag="Multi Select">
+                <Choices name="road_types" options={ROAD_TYPES} value={form.road_types} onChange={(id) => any("road_types", id)} />
+              </Question>
+              <Question boxed n={q()} title="Which locations do you expect to explore?" tag="Multi Select" hint="These are the locations in the beta.">
                 <LocationPick
                   label="Locations you expect to explore"
                   places={places.beta}
@@ -742,10 +804,10 @@ export function BetaSignup() {
             <Part
               n={4}
               {...fold(4)}
-              title="How the mod should be offered"
-              lead="1.0.0 will have locations, Street GPS and vehicles. I haven't decided how to package them."
+              title="How should the install work?"
+              lead="You download one zip from flightsim.to, unzip it, and drag what is inside into your Community folder. 1.0.0 has locations, Street GPS and vehicles: should the zip hold three folders or one?"
             >
-              <Question n={q()} title="Which would you prefer?" tag="Required" required>
+              <Question n={q()} title="What should be inside the zip you download?" tag="Required" required>
                 {/* a different answer starts its "why" again: the suggested reasons belong to one answer */}
                 <Choices name="packaging" options={PACKAGING} value={form.packaging} onChange={(id) => set({ packaging: id, packaging_why: "" })} />
                 {tried && !packOk && <p className="sv-err">Please choose one. “No preference” is fine.</p>}
@@ -784,7 +846,7 @@ export function BetaSignup() {
                   (tried && (!nameOk || !emailOk)
                     ? "Please fill in your name and a valid email first."
                     : tried && !packOk
-                      ? "Please answer “Which would you prefer?” first."
+                      ? "Please answer “What should be inside the zip you download?” first."
                       : "I'll email the download to the address above.")}
               </p>
             </div>

@@ -24,12 +24,15 @@ export type Packaging = "" | "one" | "three" | "no-preference";
 export type Interest = "locations" | "gps" | "vehicles";
 export type Vehicle = "sport-bike" | "roadster" | "rally-car" | "atv" | "atc" | "go-kart";
 export type Activity = "places" | "routes" | "hill-climbs" | "circuits" | "rallies" | "free-drive" | "own-places" | "own-routes" | "gps-nav" | "gps-other"; // the last three: what Street GPS is for (supabase/042, 043)
+export type RoadType = "city" | "suburbs" | "mountain" | "winding" | "scenic";
+export type PlayFrequency = "" | "daily" | "few-a-week" | "weekly" | "few-a-month" | "rarely";
 export type SignupStatus = "new" | "sent";
 
 export interface SignupForm {
   name: string;
   email: string;
   sim_time: SimTime;
+  play_frequency: PlayFrequency; // how often they play the sim (supabase/048)
   controls: Control[];
   used_before: UsedBefore;
   packaging: Packaging;
@@ -45,6 +48,7 @@ export interface SignupForm {
   locations_wish: string[]; // area ids they wish for in the future
   locations_wish_other: string; // places typed into the search that are not on the site, separated by ", "
   activities: Activity[]; // supabase/041_beta_signup_activities.sql
+  road_types: RoadType[]; // the kind of roads they most like to drive (supabase/046)
   note: string;
 }
 
@@ -53,6 +57,14 @@ export interface Signup extends SignupForm {
   status: SignupStatus;
   created_at: string;
 }
+
+export const PLAY_FREQUENCIES: { id: PlayFrequency; label: string }[] = [
+  { id: "daily", label: "Most days" },
+  { id: "few-a-week", label: "A few times a week" },
+  { id: "weekly", label: "About once a week" },
+  { id: "few-a-month", label: "A few times a month" },
+  { id: "rarely", label: "Less often" },
+];
 
 export const SIM_TIMES: { id: SimTime; label: string }[] = [
   { id: "under-1-month", label: "Less than a month" },
@@ -76,14 +88,14 @@ export const USED_BEFORE: { id: UsedBefore; label: string }[] = [
 // folders: what the player would see in the Community folder (drawn as a small folder tree on the form);
 // inside: what a folder holds, shown dimmed after its name
 export const PACKAGING: { id: Packaging; label: string; hint: string; folders?: { name: string; inside: string }[] }[] = [
-  { id: "three", label: "Three folders", hint: "Locations, Street GPS and vehicles each in their own folder. Install only the parts you want.",
+  { id: "three", label: "Three folders", hint: "The zip holds three folders. Drag all three into Community, or only the parts you want.",
     folders: [
       { name: "smoother-roads-locations", inside: "every location" },
       { name: "smoother-roads-gps", inside: "Street GPS" },
       { name: "smoother-roads-vehicles-sport", inside: "the vehicles" },
     ],
   },
-  { id: "one", label: "One folder", hint: "Locations, Street GPS and vehicles together in a single folder. One thing to copy.",
+  { id: "one", label: "One folder", hint: "The zip holds one folder with everything in it. One thing to drag into Community.",
     folders: [{ name: "smoother-roads", inside: "every location, Street GPS and the vehicles" }],
   },
   { id: "no-preference", label: "No preference", hint: "" },
@@ -133,6 +145,15 @@ export const GPS_USES: { id: Activity; label: string; hint: string }[] = [
   { id: "own-places", label: "Saving locations", hint: "Save any spot you find as a favorite, then come back to it with one click." },
   { id: "own-routes", label: "Creating routes", hint: "Set your own start and end, and drive it with turn-by-turn directions." },
   { id: "gps-other", label: "Other", hint: "" },
+];
+
+// The kind of road they most like to drive: tells which locations to build next
+export const ROAD_TYPES: { id: RoadType; label: string }[] = [
+  { id: "city", label: "City streets" },
+  { id: "suburbs", label: "Suburbs and small towns" },
+  { id: "mountain", label: "Mountain roads and hill climbs" },
+  { id: "winding", label: "Winding country roads" },
+  { id: "scenic", label: "Scenic nature and coast" },
 ];
 
 // ---- locations on the form ----
@@ -194,8 +215,13 @@ export function loadBetaPlaces() {
       (IN_BETA.some((k) => name.includes(k)) ? beta : wish).push({ id: a.id, name: a.name, short, country: a.country || "Other", lat, lon });
     }
     for (const { match, ...p } of NEW_IN_BETA) if (!beta.some((b) => b.name.toLowerCase().includes(match))) beta.push(p);
-    // a plain "Edmonton" on the site is the downtown area ("Edmonton, AB (south)" is the other one)
-    if (beta.some((b) => plain(b.short) === "edmonton")) return { beta: beta.filter((b) => b.id !== "edmonton-downtown-ab"), wish };
+    // one Edmonton on the form (Jim, 2026-12-31), whichever of the site's Edmonton areas there are: the downtown one's spot
+    const ed = beta.filter((b) => plain(b.short).startsWith("edmonton"));
+    if (ed.length) {
+      const at = beta.indexOf(ed[0]);
+      const one = { id: "edmonton-ab", name: "Edmonton, AB", short: "Edmonton", country: "Canada", lat: 53.5425, lon: -113.4961 };
+      return { beta: beta.flatMap((b, n) => (n === at ? [one] : ed.includes(b) ? [] : [b])), wish };
+    }
     return { beta, wish };
   });
   return placesJob;
@@ -227,9 +253,9 @@ export async function sendSignup(form: SignupForm): Promise<"ok" | "again"> {
 // Local dev only (?demo, like the home page's sample data): sample sign-ups, so the admin list can be seen without signing in
 export const BETA_DEMO = import.meta.env.DEV && new URLSearchParams(location.search).has("demo");
 const DEMO_ROWS: Signup[] = [
-  { id: "1", name: "RallyFan88", email: "rallyfan88@example.com", sim_time: "over-6-months", controls: ["wheel"], used_before: "locations-gps", packaging: "three", packaging_why: "I only want the vehicles and the GPS, my drive is nearly full.", interests: ["vehicles", "gps"], vehicles_use: ["rally-car", "sport-bike"], vehicles_top: ["rally-car", "go-kart", "atc"], gps_other: "", vehicles_wish: "A pickup truck", locations_explore: ["tokyo-japan", "own"], locations_own: "My home town in Ohio", locations_wish: ["rome-italy"], locations_wish_other: "Lisbon", activities: ["hill-climbs", "routes"], note: "", status: "new", created_at: new Date(Date.now() - 36e5).toISOString() },
-  { id: "2", name: "Mika", email: "mika@example.com", sim_time: "1-6-months", controls: ["controller", "keyboard"], used_before: "no", packaging: "one", packaging_why: "", interests: ["locations"], vehicles_use: ["atv"], vehicles_top: ["atv"], gps_other: "", vehicles_wish: "", locations_explore: ["tokyo-japan", "osaka-japan"], locations_own: "", locations_wish: ["rome-italy", "athens-greece"], locations_wish_other: "", activities: ["places"], note: "Looking forward to Tokyo at night.", status: "new", created_at: new Date(Date.now() - 2 * 864e5).toISOString() },
-  { id: "3", name: "Dan", email: "dan@example.com", sim_time: "", controls: [], used_before: "locations", packaging: "one", packaging_why: "", interests: [], vehicles_use: [], vehicles_top: [], gps_other: "", vehicles_wish: "", locations_explore: [], locations_own: "", locations_wish: [], locations_wish_other: "", activities: [], note: "", status: "sent", created_at: new Date(Date.now() - 5 * 864e5).toISOString() },
+  { id: "1", name: "RallyFan88", email: "rallyfan88@example.com", sim_time: "over-6-months", play_frequency: "", controls: ["wheel"], used_before: "locations-gps", packaging: "three", packaging_why: "I only want the vehicles and the GPS, my drive is nearly full.", interests: ["vehicles", "gps"], vehicles_use: ["rally-car", "sport-bike"], vehicles_top: ["rally-car", "go-kart", "atc"], gps_other: "", vehicles_wish: "A pickup truck", locations_explore: ["tokyo-japan", "own"], locations_own: "My home town in Ohio", locations_wish: ["rome-italy"], locations_wish_other: "Lisbon", activities: ["hill-climbs", "routes"], road_types: ["mountain", "winding"], note: "", status: "new", created_at: new Date(Date.now() - 36e5).toISOString() },
+  { id: "2", name: "Mika", email: "mika@example.com", sim_time: "1-6-months", play_frequency: "", controls: ["controller", "keyboard"], used_before: "no", packaging: "one", packaging_why: "", interests: ["locations"], vehicles_use: ["atv"], vehicles_top: ["atv"], gps_other: "", vehicles_wish: "", locations_explore: ["tokyo-japan", "osaka-japan"], locations_own: "", locations_wish: ["rome-italy", "athens-greece"], locations_wish_other: "", activities: ["places"], road_types: ["city"], note: "Looking forward to Tokyo at night.", status: "new", created_at: new Date(Date.now() - 2 * 864e5).toISOString() },
+  { id: "3", name: "Dan", email: "dan@example.com", sim_time: "", play_frequency: "", controls: [], used_before: "locations", packaging: "one", packaging_why: "", interests: [], vehicles_use: [], vehicles_top: [], gps_other: "", vehicles_wish: "", locations_explore: [], locations_own: "", locations_wish: [], locations_wish_other: "", activities: [], road_types: [], note: "", status: "sent", created_at: new Date(Date.now() - 5 * 864e5).toISOString() },
 ];
 
 export async function fetchSignups() {
