@@ -332,7 +332,7 @@ function WhatYouGet() {
       shots: [{ thumb: streetGps, full: streetGps, caption: "Street GPS" }],
     },
     {
-      title: "Improved Locations",
+      title: "Improved Terrain & Cities",
       text: "Cities and towns where the broken scanned streets are replaced with a smooth, drivable surface, plus hill climbs like Pikes Peak, Mt. Fuji and Stelvio Pass, smoothed from the base to the top.",
       shots: [
         {
