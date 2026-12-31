@@ -328,12 +328,12 @@ function WhatYouGet() {
     },
     {
       title: "Street GPS With Locations",
-      text: "A satnav in a window on the toolbar with every location built in: pick a city, place, route or hill climb and teleport there with one click, or follow turn-by-turn directions on a live map.",
+      text: "A satnav in a window on the toolbar. Get turn-by-turn directions on a live map, browse every location, place, route and hill climb in the Explore tab, and save your own places and routes to come back to.",
       shots: [{ thumb: streetGps, full: streetGps, caption: "Street GPS" }],
     },
     {
       title: "Improved Locations",
-      text: "Cities, towns and mountain roads where the broken scanned streets are replaced with a smooth, drivable surface. Buildings stay as they are.",
+      text: "Cities and towns where the broken scanned streets are replaced with a smooth, drivable surface, plus hill climbs like Pikes Peak, Mt. Fuji and Stelvio Pass, smoothed from the base to the top.",
       shots: [
         {
           thumb: beforeAfter,
